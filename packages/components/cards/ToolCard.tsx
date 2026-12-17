@@ -1,7 +1,13 @@
 import Image from "next/image";
 import { RiArrowRightUpLine, RiGithubFill } from "@remixicon/react";
 import { Button, Card, CardContent, cn } from "@research-homepage/ui";
-import { normaliseDoi, safeUrl, type Tool } from "@research-homepage/cms";
+import {
+  isBiocondaName,
+  isPypiName,
+  normaliseDoi,
+  safeUrl,
+  type Tool,
+} from "@research-homepage/cms";
 import { getUrlForImage } from "../config";
 import { ExternalLink } from "../details/DetailPage";
 
@@ -10,6 +16,11 @@ export default function ToolCard({ tool }: { tool: Tool }) {
   const href = safeUrl(tool.githubLink);
   const onGithub = href?.includes("github.com");
   const doi = normaliseDoi(tool.doi);
+  // Checked again here because visitors paste these commands into a shell, and
+  // a document written through the API skips Studio validation.
+  const pypi = tool.pypiPackage && isPypiName(tool.pypiPackage) ? tool.pypiPackage : null;
+  const bioconda =
+    tool.biocondaPackage && isBiocondaName(tool.biocondaPackage) ? tool.biocondaPackage : null;
 
   return (
     <Card className={cn("h-full", imageUrl && "pt-0")}>
@@ -35,6 +46,31 @@ export default function ToolCard({ tool }: { tool: Tool }) {
               <span className="font-mono">doi:{doi}</span>
             </ExternalLink>
           </p>
+        )}
+        {(pypi || bioconda) && (
+          <div className="flex flex-col gap-1.5 text-sm">
+            <p className="text-muted-foreground">
+              Install from{" "}
+              {pypi && <ExternalLink href={`https://pypi.org/project/${pypi}/`}>PyPI</ExternalLink>}
+              {pypi && bioconda && " or "}
+              {bioconda && (
+                <ExternalLink href={`https://bioconda.github.io/recipes/${bioconda}/README.html`}>
+                  Bioconda
+                </ExternalLink>
+              )}
+            </p>
+            {pypi && (
+              <code className="block rounded-md bg-muted px-2 py-1 font-mono">
+                pip install {pypi}
+              </code>
+            )}
+            {bioconda && (
+              // conda-forge first, as Bioconda's own setup guide orders the channels.
+              <code className="block rounded-md bg-muted px-2 py-1 font-mono">
+                conda install -c conda-forge -c bioconda {bioconda}
+              </code>
+            )}
+          </div>
         )}
         {href && (
           <div className="mt-auto pt-2">
