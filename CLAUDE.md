@@ -10,7 +10,8 @@ This is a consulting lead-gen play, not a SaaS. Onboarding is manual on purpose.
 - `packages/`: `ui`, `cms` (schemas, Sanity factories, importers), `components`, `tailwind-config`, `typescript-config`.
 
 ## Commands
-- `pnpm install`, `pnpm dev`, `pnpm build`, `pnpm lint`. No test suite.
+- `pnpm install`, `pnpm dev`, `pnpm build`, `pnpm lint`.
+- Tests: `pnpm --filter @research-homepage/cms test` (vitest). It covers the pure mapping and dedupe code of the Studio importers only.
 - Per app: `pnpm dev:nicholas-dimonaco`, `pnpm dev:demo`, `pnpm dev:template` (same for `build:`). `pnpm sanity:dev` runs Studio for Nicholas.
 
 ## Where things live
@@ -23,7 +24,10 @@ This is a consulting lead-gen play, not a SaaS. Onboarding is manual on purpose.
 - Plans, roadmap and tickets live in the vault: `Nextcloud/Notes/James/projects/research-homepage/`.
 
 ## Theming
-- Each app owns its colours, radius and fonts in `app/globals.css` and `app/layout.tsx`. `packages/tailwind-config/globals.css` is the shared base and holds none of them.
+- Each app owns its colours, radius and fonts in `app/globals.css` and `app/layout.tsx`. `packages/tailwind-config/globals.css` is the shared base and holds no literal colours.
+- The shared base sets a contrast floor in `html:root`. It mixes `--muted-foreground`, `--border`, `--ring` and `--control` from the preset's foreground and background, so it overrides the preset's own values for those four. Secondary text stays at 7:1 under any preset.
+- Public pages live in `app/(site)/`, which adds the skip link, header, `<main>` and footer. The root layout stays bare so `/studio` fills the screen.
+- Detail pages render shared components from `packages/components/details`. App pages only fetch and pass the document.
 - Apply a shadcn preset from inside the app folder: `npx shadcn@latest apply <code> --only theme,font -y`. Default preset is `b7kBsBkgr5` (Geist body, Instrument Sans headings, Geist Mono for years, DOIs and metadata). Details in README, "Theming a site".
 - Shared components use semantic tokens only. No palette classes like `bg-blue-500`.
 - `apps/demo` uses the same preset, plus one extra token (`--brand`) for green text in dark mode.
@@ -33,6 +37,7 @@ This is a consulting lead-gen play, not a SaaS. Onboarding is manual on purpose.
 - Publication count comes from the ORCID public API (`fetchPublicationCountByOrcid`). It groups preprint and published versions.
 - Citations, h-index, i10 and abstracts come from OpenAlex. Do not use OpenAlex `works_count`. It counts every preprint and dataset (49 against about 17).
 - The importer is `packages/cms/plugins/orcid-import/`. It uses OpenAlex because Studio tools run in the browser, where ORCID OAuth would need a secret.
+- Two more Studio importers sit beside it: `github-import` (repos to Tools) and `zenodo-import` (Zenodo datasets to Datasets, found by the `homePage` ORCID iD). Every importer creates drafts only, with an id built from the source id, and skips what is already on the site.
 - The metrics strip shows only when the `homePage` doc has an `orcid` value.
 - `homePage` has manual overrides (`citationsOverride`, `hIndexOverride`, `i10IndexOverride`, `publicationsOverride`, `metricsSourceLabel`) to pin Google Scholar numbers. Override wins over the live source.
 - Unset Sanity fields come back as `null`, not `undefined`. Use `x || default`, not default parameters.
