@@ -123,6 +123,23 @@ describe("planSoftware", () => {
     ).toEqual({ kind: "add-doi", toolId: "tool-1", toolName: "InvestiGut" });
   });
 
+  it("matches a Tool whose link points inside the repo", () => {
+    expect(
+      plan([
+        { _id: "tool-1", name: "InvestiGut", githubLink: "https://github.com/Matt-Schmitz/InvestiGUT/tree/main" },
+      ]),
+    ).toEqual({ kind: "add-doi", toolId: "tool-1", toolName: "InvestiGut" });
+  });
+
+  it("adds a DOI to one Tool only once, from the first matching record", () => {
+    const other = { ...investigut, id: 99, conceptrecid: "98", conceptdoi: "10.5281/zenodo.98" };
+    const planned = planSoftware(
+      [mapSoftware(investigut)!, mapSoftware(other)!],
+      [{ _id: "tool-1", name: "InvestiGut", githubLink: "https://github.com/Matt-Schmitz/InvestiGUT" }],
+    );
+    expect(planned.map((s) => s.plan.kind)).toEqual(["add-doi", "on-site"]);
+  });
+
   it("names the published Tool when only its draft was returned", () => {
     expect(
       plan([

@@ -57,6 +57,12 @@ export function githubLinkFromRecord(record: ZenodoRecord): string | undefined {
   return undefined;
 }
 
+/** "owner/repo" for any link into a GitHub repo, so subpaths still match. */
+function repoKey(link: string): string {
+  const match = link.trim().match(GITHUB_REPO);
+  return match ? `${match[1]}/${match[2]}`.toLowerCase() : normaliseGithubLink(link);
+}
+
 export function mapSoftware(record: ZenodoRecord): ZenodoSoftware | null {
   const name = record.metadata?.title?.trim();
   const versionDoi = normaliseDoi(record.doi);
@@ -93,6 +99,8 @@ export function planSoftware(
 ): ZenodoSoftware[] {
   const dois = new Set(tools.map((t) => normaliseDoi(t.doi)).filter(Boolean));
   const ids = new Set(tools.map((t) => baseId(t._id)));
+  // setIfMissing keeps only the first DOI, so later matches change nothing.
+  const claimed = new Set<string>();
 
   return software.map((s): ZenodoSoftware => {
     const onSite =
@@ -101,15 +109,17 @@ export function planSoftware(
       ids.has(s.documentId);
     if (onSite) return { ...s, plan: { kind: "on-site" } };
 
-    const link = s.githubLink && normaliseGithubLink(s.githubLink);
-    const match = link
-      ? tools.find((t) => t.githubLink && normaliseGithubLink(t.githubLink) === link)
+    const key = s.githubLink && repoKey(s.githubLink);
+    const match = key
+      ? tools.find((t) => t.githubLink && repoKey(t.githubLink) === key)
       : undefined;
     if (!match) return { ...s, plan: { kind: "new" } };
 
     const toolId = baseId(match._id);
     // Either copy of the Tool may hold a DOI. Never replace one.
-    const hasDoi = tools.some((t) => baseId(t._id) === toolId && t.doi);
+    const hasDoi =
+      claimed.has(toolId) || tools.some((t) => baseId(t._id) === toolId && t.doi);
+    claimed.add(toolId);
     return {
       ...s,
       plan: hasDoi
