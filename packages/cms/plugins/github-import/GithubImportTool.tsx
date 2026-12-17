@@ -109,22 +109,25 @@ export function GithubImportTool() {
         return;
       }
 
-      // "raw" so drafts count as on the site too. A fork's package belongs to
-      // the repo it was forked from, so forks are not looked up.
+      // "raw" so drafts count as on the site too. Content Release copies are
+      // left out, because a field is only ever added to the draft. A fork's
+      // package belongs to the repo it was forked from, so forks are not
+      // looked up.
       const [tools, lookups] = await Promise.all([
         client.fetch<ExistingTool[]>(
-          `*[_type == "tool"]{_id, githubLink, pypiPackage, biocondaPackage}`,
+          `*[_type == "tool" && !(_id in path("versions.**"))]{_id, githubLink, pypiPackage, biocondaPackage}`,
           {},
           { perspective: "raw" },
         ),
-        Promise.allSettled(repos.map((r) => (r.fork ? {} : fetchPackages(r)))),
+        Promise.all(
+          repos.map((r) => (r.fork ? { packages: {}, failed: false } : fetchPackages(r))),
+        ),
       ]);
       const flagged = flagExisting(repos, tools);
 
       const planned: Record<number, Packages> = {};
       flagged.forEach((r, i) => {
-        const lookup = lookups[i];
-        const found = lookup?.status === "fulfilled" ? lookup.value : {};
+        const found = lookups[i]?.packages ?? {};
         planned[r.id] = r.toolId ? packagesToAdd(found, tools, r.toolId) : found;
       });
 
@@ -137,7 +140,7 @@ export function GithubImportTool() {
 
       setRows(flagged);
       setAdditions(planned);
-      setLookupFailures(lookups.filter((l) => l.status === "rejected").length);
+      setLookupFailures(lookups.filter((l) => l.failed).length);
       setSelected(preselect);
       setPhase("review");
     } catch (err) {
