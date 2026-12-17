@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { RiArrowRightUpLine, RiGithubFill } from "@remixicon/react";
+import { RiArrowRightUpLine, RiFileCopyLine, RiGithubFill } from "@remixicon/react";
 import { Button, Card, CardContent, cn } from "@research-homepage/ui";
 import {
   isBiocondaName,
@@ -10,6 +10,25 @@ import {
 } from "@research-homepage/cms";
 import { getUrlForImage } from "../config";
 import { ExternalLink } from "../details/DetailPage";
+import CopyButton from "../media/CopyButton";
+
+function InstallCommand({ command }: { command: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <code className="min-w-0 flex-1 rounded-md bg-muted px-2 py-1 font-mono">{command}</code>
+      <CopyButton
+        text={command}
+        label={
+          <span className="inline-flex items-center gap-1">
+            <RiFileCopyLine aria-hidden="true" />
+            Copy<span className="sr-only">: {command}</span>
+          </span>
+        }
+        copiedLabel="Copied"
+      />
+    </div>
+  );
+}
 
 export default function ToolCard({ tool }: { tool: Tool }) {
   const imageUrl = tool.image ? getUrlForImage()(tool.image) : null;
@@ -59,16 +78,10 @@ export default function ToolCard({ tool }: { tool: Tool }) {
                 </ExternalLink>
               )}
             </p>
-            {pypi && (
-              <code className="block rounded-md bg-muted px-2 py-1 font-mono">
-                pip install {pypi}
-              </code>
-            )}
+            {pypi && <InstallCommand command={`pip install ${pypi}`} />}
+            {/* conda-forge first, as Bioconda's own setup guide orders the channels. */}
             {bioconda && (
-              // conda-forge first, as Bioconda's own setup guide orders the channels.
-              <code className="block rounded-md bg-muted px-2 py-1 font-mono">
-                conda install -c conda-forge -c bioconda {bioconda}
-              </code>
+              <InstallCommand command={`conda install -c conda-forge -c bioconda ${bioconda}`} />
             )}
           </div>
         )}
