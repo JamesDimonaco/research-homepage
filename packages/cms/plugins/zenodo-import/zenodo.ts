@@ -120,6 +120,7 @@ const LICENSES: Record<string, DatasetLicense> = {
   "cc-by-sa-4.0": "CC-BY-SA-4.0",
   "cc-by-nc-4.0": "CC-BY-NC-4.0",
   mit: "MIT",
+  "mit-license": "MIT",
   "apache-2.0": "Apache-2.0",
   "gpl-3.0": "GPL-3.0",
   "gpl-3.0-only": "GPL-3.0",
