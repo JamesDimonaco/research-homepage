@@ -1,4 +1,4 @@
-import { baseId, GITHUB_REPO, repoKey, type ExistingTool } from "./github";
+import { baseId, GITHUB_REPO, type ExistingTool } from "./github";
 
 export type Packages = { pypiPackage?: string; biocondaPackage?: string };
 
@@ -29,46 +29,54 @@ const BIOCONDA_NAME = /^[a-z0-9][a-z0-9._+-]*$/;
 export const isPypiName = (name: string) => PYPI_NAME.test(name);
 export const isBiocondaName = (name: string) => BIOCONDA_NAME.test(name);
 
-/** The project's name, if it links back to the repo. A namesake does not. */
+const ownerOf = (link: string) => link.trim().match(GITHUB_REPO)?.[1]?.toLowerCase();
+
+/**
+ * The project's name, if it links to a repo of the same GitHub owner. Any repo
+ * of theirs counts, because a link can carry a typo or an old repo name.
+ */
 export function pypiPackageFor(project: PypiProject, githubLink: string): string | undefined {
   const { name, home_page, project_urls } = project.info ?? {};
   const links = [home_page, ...Object.values(project_urls ?? {})];
-  const key = repoKey(githubLink);
-  return name && isPypiName(name) && links.some((l) => l && repoKey(l) === key)
+  const owner = ownerOf(githubLink);
+  return owner && name && isPypiName(name) && links.some((l) => l && ownerOf(l) === owner)
     ? name
     : undefined;
 }
 
 /**
- * The recipe's name, if one of its link keys points at the repo and the repo's
- * owner is among its maintainers.
+ * The recipe's name, if one of its link keys points at a repo of the same
+ * owner and that owner is among its maintainers.
  */
 export function biocondaPackageFor(
   recipeName: string,
   metaYaml: string,
   githubLink: string,
 ): string | undefined {
-  const owner = githubLink.trim().match(GITHUB_REPO)?.[1]?.toLowerCase();
+  const owner = ownerOf(githubLink);
   if (!owner || !isBiocondaName(recipeName)) return undefined;
   const maintainers = metaYaml.match(/^\s*recipe-maintainers:\s*\n((?:\s*-\s*\S+[ \t]*\n?)+)/m)?.[1] ?? "";
   const maintained = [...maintainers.matchAll(/-\s*(\S+)/g)].some(
     ([, name]) => name?.toLowerCase() === owner,
   );
-  const key = repoKey(githubLink);
   const links = [...metaYaml.matchAll(/^\s*(?:home|dev_url|doc_url|url):\s*["']?([^\s"']+)/gm)];
-  return maintained && links.some(([, link]) => link && repoKey(link) === key)
+  return maintained && links.some(([, link]) => link && ownerOf(link) === owner)
     ? recipeName
     : undefined;
 }
 
-// PEP 503: case and runs of "-", "_" and "." do not tell names apart.
-const pep503 = (name: string) => name.toLowerCase().replace(/[-_.]+/g, "-");
+/** Package names that a pyproject.toml, setup.cfg or setup.py declares. */
+export function declaredNames(text: string): string[] {
+  return [...text.matchAll(/^\s*name\s*=\s*["']?([^\s"',]+)["']?\s*,?\s*$/gm)]
+    .map(([, name]) => name ?? "")
+    .filter(isPypiName);
+}
 
-/** True when a pyproject.toml, setup.cfg or setup.py gives the package this name. */
-export function declaresName(text: string, name: string): boolean {
-  return [...text.matchAll(/^\s*name\s*=\s*["']?([\w.-]+)["']?\s*,?\s*$/gm)].some(
-    ([, declared]) => declared && pep503(declared) === pep503(name),
-  );
+/** Case-insensitive, first spelling wins, at most three to keep lookups few. */
+function uniqueNames(names: string[]): string[] {
+  const seen = new Map<string, string>();
+  for (const name of names) if (!seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name);
+  return [...seen.values()].slice(0, 3);
 }
 
 async function fetchText(url: string, source: string): Promise<string | null> {
@@ -78,31 +86,45 @@ async function fetchText(url: string, source: string): Promise<string | null> {
   return res.text();
 }
 
-// Anyone can publish a PyPI package that links to a repo, but only the
-// researcher can make their repo's packaging file name it.
-async function findPypiPackage(repo: { name: string; html_url: string }) {
-  const json = await fetchText(`${PYPI}/${encodeURIComponent(repo.name)}/json`, "PyPI");
-  const name = json ? pypiPackageFor(JSON.parse(json), repo.html_url) : undefined;
-  const match = repo.html_url.trim().match(GITHUB_REPO);
-  if (!name || !match) return undefined;
-  for (const file of PACKAGING_FILES) {
-    const text = await fetchText(`${RAW}/${match[1]}/${match[2]}/HEAD/${file}`, "GitHub");
-    if (text && declaresName(text, name)) return name;
+// Anyone can publish a PyPI package that links to a repo, so PyPI is only
+// asked about names the researcher's own repo declares.
+async function findPypiPackage(names: string[], githubLink: string) {
+  for (const name of names) {
+    const json = await fetchText(`${PYPI}/${encodeURIComponent(name)}/json`, "PyPI");
+    const found = json ? pypiPackageFor(JSON.parse(json), githubLink) : undefined;
+    if (found) return found;
   }
   return undefined;
 }
 
-async function findBiocondaPackage(repo: { name: string; html_url: string }) {
-  const recipeName = repo.name.toLowerCase();
-  const recipe = await fetchText(`${RECIPES}/${encodeURIComponent(recipeName)}/meta.yaml`, "Bioconda");
-  return recipe ? biocondaPackageFor(recipeName, recipe, repo.html_url) : undefined;
+async function findBiocondaPackage(names: string[], githubLink: string) {
+  for (const name of names) {
+    const recipeName = name.toLowerCase();
+    const url = `${RECIPES}/${encodeURIComponent(recipeName)}/meta.yaml`;
+    const recipe = await fetchText(url, "Bioconda");
+    const found = recipe ? biocondaPackageFor(recipeName, recipe, githubLink) : undefined;
+    if (found) return found;
+  }
+  return undefined;
 }
 
-/** Looks for a PyPI package and a Bioconda recipe named after the repo. */
+/**
+ * Looks for the PyPI package and Bioconda recipe of a repo, under the names
+ * its packaging files declare. Bioconda is also tried under the repo's name.
+ */
 export async function fetchPackages(repo: { name: string; html_url: string }): Promise<Lookup> {
+  const match = repo.html_url.trim().match(GITHUB_REPO);
+  if (!match) return { packages: {}, failed: false };
+
+  const files = await Promise.allSettled(
+    PACKAGING_FILES.map((file) => fetchText(`${RAW}/${match[1]}/${match[2]}/HEAD/${file}`, "GitHub")),
+  );
+  const declared = uniqueNames(
+    files.flatMap((f) => (f.status === "fulfilled" && f.value ? declaredNames(f.value) : [])),
+  );
   const [pypi, bioconda] = await Promise.allSettled([
-    findPypiPackage(repo),
-    findBiocondaPackage(repo),
+    findPypiPackage(declared, repo.html_url),
+    findBiocondaPackage(uniqueNames([...declared, repo.name]), repo.html_url),
   ]);
   const pypiPackage = pypi.status === "fulfilled" ? pypi.value : undefined;
   const biocondaPackage = bioconda.status === "fulfilled" ? bioconda.value : undefined;
@@ -111,7 +133,7 @@ export async function fetchPackages(repo: { name: string; html_url: string }): P
       ...(pypiPackage ? { pypiPackage } : {}),
       ...(biocondaPackage ? { biocondaPackage } : {}),
     },
-    failed: pypi.status === "rejected" || bioconda.status === "rejected",
+    failed: [...files, pypi, bioconda].some((r) => r.status === "rejected"),
   };
 }
 

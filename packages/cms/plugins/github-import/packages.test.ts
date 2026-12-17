@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   biocondaPackageFor,
-  declaresName,
+  declaredNames,
   fetchPackages,
   isBiocondaName,
   isPypiName,
@@ -41,6 +41,21 @@ extra:
     - NickJD
 `;
 
+// Trimmed from NickJD/PhenGO/setup.cfg. Its url has a typo: the repo was
+// never called PhenoGO, so PyPI's links 404.
+const PHENGO = "https://github.com/NickJD/PhenGO";
+const phengoCfg = `[metadata]
+name = PhenGO
+url = https://github.com/NickJD/PhenoGO
+`;
+const phengoPypi: PypiProject = {
+  info: {
+    name: "PhenGO",
+    home_page: "https://github.com/NickJD/PhenoGO",
+    project_urls: { Homepage: "https://github.com/NickJD/PhenoGO" },
+  },
+};
+
 // Trimmed from NickJD/ORForise/pyproject.toml
 const pyproject = `[build-system]
 requires = ["setuptools>=61.0"]
@@ -78,7 +93,7 @@ describe("isBiocondaName", () => {
 });
 
 describe("pypiPackageFor", () => {
-  it("returns the PyPI name when the project links back to the repo", () => {
+  it("returns the PyPI name when the project links to the repo", () => {
     expect(pypiPackageFor(pypi, REPO)).toBe("ORForise");
   });
 
@@ -91,8 +106,13 @@ describe("pypiPackageFor", () => {
     expect(pypiPackageFor(old, REPO)).toBe("ORForise");
   });
 
+  // A mistyped or renamed repo link still shows the researcher published it.
+  it("accepts a link to another repo by the same owner", () => {
+    expect(pypiPackageFor(phengoPypi, PHENGO)).toBe("PhenGO");
+  });
+
   // A namesake package by someone else must never land on the researcher's Tool.
-  it("rejects a project that links to another repo", () => {
+  it("rejects a project that links to another owner", () => {
     const namesake = {
       info: { name: "ORForise", project_urls: { Homepage: "https://github.com/someone/ORForise" } },
     };
@@ -132,10 +152,15 @@ describe("biocondaPackageFor", () => {
     expect(biocondaPackageFor("orforise", several, REPO)).toBe("orforise");
   });
 
-  it("rejects a recipe for another repo", () => {
-    expect(
-      biocondaPackageFor("orforise", recipe.replaceAll("NickJD", "someone"), REPO),
-    ).toBeUndefined();
+  it("rejects a recipe that links to another owner", () => {
+    const other = recipe.replaceAll("github.com/NickJD", "github.com/someone");
+    expect(biocondaPackageFor("orforise", other, REPO)).toBeUndefined();
+  });
+
+  it("accepts a link to another repo by the same owner", () => {
+    expect(biocondaPackageFor("orforise", recipe, "https://github.com/NickJD/orforise-src")).toBe(
+      "orforise",
+    );
   });
 
   // A summary can mention any repo. Only the link keys say whose recipe it is.
@@ -149,23 +174,21 @@ describe("biocondaPackageFor", () => {
   });
 });
 
-describe("declaresName", () => {
+describe("declaredNames", () => {
   it.each([
     ["pyproject.toml", pyproject, "ORForise"],
-    ["setup.cfg", "[metadata]\nname = StORF-Reporter\nversion = 1.4.7\n", "StORF-Reporter"],
+    ["setup.cfg", phengoCfg, "PhenGO"],
     ["setup.py", "setup(\n    name='PyamilySeq',\n    version='1.6.2',\n)", "PyamilySeq"],
-    ["another spelling", 'name = "storf_reporter"', "StORF-Reporter"],
   ])("reads the name from %s", (_, text, name) => {
-    expect(declaresName(text, name)).toBe(true);
+    expect(declaredNames(text)).toEqual([name]);
   });
 
-  it.each([
-    ['name = "Other"', "ORForise"],
-    ['name = "ORForise-extra"', "ORForise"],
-    ["# installs ORForise", "ORForise"],
-  ])("does not read %j as %s", (text, name) => {
-    expect(declaresName(text, name)).toBe(false);
-  });
+  it.each(['name = "a b"', "name = x;rm", "name = -x", "# installs ORForise", 'description = "name = x"'])(
+    "reads no name from %j",
+    (text) => {
+      expect(declaredNames(text)).toEqual([]);
+    },
+  );
 });
 
 describe("fetchPackages", () => {
@@ -174,7 +197,8 @@ describe("fetchPackages", () => {
   const PYPI_URL = "https://pypi.org/pypi/ORForise/json";
   const RECIPE_URL =
     "https://raw.githubusercontent.com/bioconda/bioconda-recipes/master/recipes/orforise/meta.yaml";
-  const REPO_FILE = "https://raw.githubusercontent.com/NickJD/ORForise/HEAD/";
+  const RAW = "https://raw.githubusercontent.com";
+  const REPO_FILE = `${RAW}/NickJD/ORForise/HEAD/`;
 
   function stubFetch(responses: Record<string, { status: number; body: string } | Error>) {
     const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
@@ -202,12 +226,48 @@ describe("fetchPackages", () => {
     });
   });
 
+  it("finds PhenGO, whose PyPI links point at a mistyped repo name", async () => {
+    stubFetch({
+      [`${RAW}/NickJD/PhenGO/HEAD/setup.cfg`]: ok(phengoCfg),
+      "https://pypi.org/pypi/PhenGO/json": ok(JSON.stringify(phengoPypi)),
+    });
+    expect(await fetchPackages({ name: "PhenGO", html_url: PHENGO })).toEqual({
+      packages: { pypiPackage: "PhenGO" },
+      failed: false,
+    });
+  });
+
+  // Repo and package names often differ, so the repo's own file says what to look up.
+  it("looks packages up by the name the repo declares", async () => {
+    stubFetch({
+      [`${RAW}/NickJD/orforise-src/HEAD/pyproject.toml`]: ok(pyproject),
+      [PYPI_URL]: ok(JSON.stringify(pypi)),
+      [RECIPE_URL]: ok(recipe),
+    });
+    expect(
+      await fetchPackages({ name: "orforise-src", html_url: "https://github.com/NickJD/orforise-src" }),
+    ).toEqual({
+      packages: { pypiPackage: "ORForise", biocondaPackage: "orforise" },
+      failed: false,
+    });
+  });
+
   // Anyone can publish a PyPI package that links to a repo. Only the
   // researcher can make their repo name it, so a stranger's package is never
   // offered as theirs.
-  it("rejects a PyPI package that the repo does not name", async () => {
-    stubFetch({ ...all, [`${REPO_FILE}pyproject.toml`]: ok('[project]\nname = "Other"\n') });
+  it("never looks up a PyPI name that the repo does not declare", async () => {
+    const fetchMock = stubFetch({
+      ...all,
+      [`${REPO_FILE}pyproject.toml`]: ok('[project]\nname = "Other"\n'),
+    });
     expect((await fetchPackages(repo)).packages).toEqual({ biocondaPackage: "orforise" });
+    expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain(PYPI_URL);
+  });
+
+  it("does not ask PyPI about a repo with no packaging file", async () => {
+    const fetchMock = stubFetch({});
+    await fetchPackages(repo);
+    expect(fetchMock.mock.calls.some(([url]) => url.startsWith("https://pypi.org"))).toBe(false);
   });
 
   it("reads setup.cfg when pyproject.toml has no name", async () => {
@@ -229,6 +289,7 @@ describe("fetchPackages", () => {
   it.each([
     ["PyPI", PYPI_URL, { biocondaPackage: "orforise" }],
     ["Bioconda", RECIPE_URL, { pypiPackage: "ORForise" }],
+    ["GitHub", `${REPO_FILE}pyproject.toml`, { biocondaPackage: "orforise" }],
   ])("keeps the other match when %s fails", async (_, url, kept) => {
     stubFetch({ ...all, [url]: { status: 503, body: "" } });
     expect(await fetchPackages(repo)).toEqual({ packages: kept, failed: true });
@@ -253,7 +314,8 @@ describe("fetchPackages", () => {
   });
 });
 
-describe("packagesToAdd", () => {  const found = { pypiPackage: "ORForise", biocondaPackage: "orforise" };
+describe("packagesToAdd", () => {
+  const found = { pypiPackage: "ORForise", biocondaPackage: "orforise" };
 
   it("adds both to a Tool that has neither", () => {
     expect(packagesToAdd(found, [{ _id: "tool-1" }], "tool-1")).toEqual(found);
