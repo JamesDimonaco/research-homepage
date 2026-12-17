@@ -69,10 +69,10 @@ export const baseId = (id: string) => id.replace(/^drafts\./, "");
  */
 export function flagExisting(repos: GithubRepo[], tools: ExistingTool[]): RepoRow[] {
   return repos.map((r) => {
-    const link = normaliseGithubLink(r.html_url);
+    const key = repoKey(r.html_url);
     const tool =
       tools.find((t) => baseId(t._id) === toolDocumentId(r)) ??
-      tools.find((t) => t.githubLink && normaliseGithubLink(t.githubLink) === link);
+      tools.find((t) => t.githubLink && repoKey(t.githubLink) === key);
     return tool ? { ...r, toolId: baseId(tool._id) } : { ...r };
   });
 }

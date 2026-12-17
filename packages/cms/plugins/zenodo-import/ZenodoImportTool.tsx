@@ -126,7 +126,7 @@ export function ZenodoImportTool() {
           { perspective: "raw" },
         ),
         client.fetch<ExistingTool[]>(
-          `*[_type == "tool"]{_id, name, githubLink, doi}`,
+          `*[_type == "tool" && !(_id in path("versions.**"))]{_id, name, githubLink, doi}`,
           {},
           { perspective: "raw" },
         ),

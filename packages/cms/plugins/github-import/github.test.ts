@@ -75,6 +75,11 @@ describe("flagExisting", () => {
     expect(rows.map((r) => r.toolId)).toEqual(["tool-a", undefined]);
   });
 
+  it("finds the Tool whose link points inside the repo", () => {
+    const tool = { _id: "tool-a", githubLink: "https://github.com/NickJD/StORF-Reporter/tree/main" };
+    expect(flagExisting([repo()], [tool])[0]?.toolId).toBe("tool-a");
+  });
+
   it("finds nothing when no Tool has a link", () => {
     expect(flagExisting([repo()], [{ _id: "tool-a", githubLink: null }])[0]?.toolId).toBeUndefined();
   });
