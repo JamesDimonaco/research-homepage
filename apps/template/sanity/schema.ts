@@ -1,4 +1,4 @@
-import { allSchemas } from "@research-homepage/cms";
+import { allSchemas } from "@research-homepage/cms/studio";
 
 export const schema = {
   types: allSchemas,
