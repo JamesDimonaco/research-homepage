@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "radix-nova",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "../tailwind-config/globals.css",
+    "baseColor": "zinc",
+    "cssVariables": true
+  },
+  "iconLibrary": "remixicon",
+  "aliases": {
+    "components": "@research-homepage/ui/components",
+    "ui": "@research-homepage/ui/components",
+    "utils": "@research-homepage/ui/lib/utils",
+    "lib": "@research-homepage/ui/lib",
+    "hooks": "@research-homepage/ui/lib"
+  },
+  "rtl": false,
+  "menuColor": "inverted-translucent",
+  "menuAccent": "subtle"
+}

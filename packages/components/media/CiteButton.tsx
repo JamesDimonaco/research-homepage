@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Button } from "@research-homepage/ui";
-import { Quote, Check } from "lucide-react";
 import { toBibTeX, type CitablePublication } from "./bibtex";
 
 interface CiteButtonProps {
@@ -33,22 +32,12 @@ export default function CiteButton({ publication }: CiteButtonProps) {
 
   return (
     <Button
-      variant="outline"
-      size="sm"
+      variant="link"
       onClick={handleCite}
       aria-label="Copy BibTeX citation"
+      className="h-auto p-0 text-sm font-normal text-foreground underline decoration-foreground/30 hover:decoration-primary"
     >
-      {copied ? (
-        <>
-          <Check className="w-3 h-3 mr-1" />
-          Copied
-        </>
-      ) : (
-        <>
-          <Quote className="w-3 h-3 mr-1" />
-          Cite
-        </>
-      )}
+      <span aria-live="polite">{copied ? "BibTeX copied" : "Cite"}</span>
     </Button>
   );
 }

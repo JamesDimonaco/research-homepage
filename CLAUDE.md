@@ -1,6 +1,6 @@
 # research-homepage
 
-Academic profile site builder. Turborepo + pnpm 9, Next.js 15 (App Router), Sanity v4 with an embedded Studio at `/studio`, Tailwind, shadcn/ui.
+Academic profile site builder. Turborepo + pnpm 9, Next.js 15 (App Router), React 19, Sanity v4 with an embedded Studio at `/studio`, Tailwind v4, shadcn/ui (radix-nova style, remixicon).
 This is a consulting lead-gen play, not a SaaS. Onboarding is manual on purpose. Do not propose signup, auto-provisioning or multi-tenancy.
 
 ## Layout
@@ -21,6 +21,13 @@ This is a consulting lead-gen play, not a SaaS. Onboarding is manual on purpose.
 - Sanity wiring: each app calls `createSanityClient` and `createImageBuilder` from `@research-homepage/cms`, and `configureComponents({ urlForImage })` in `layout.tsx`. Header reads `siteName` from the `homePage` doc.
 - Security helpers in `packages/cms/lib/security.ts`: JSON-LD goes through `serializeJsonLd`, external links through `safeUrl`.
 - Plans, roadmap and tickets live in the vault: `Nextcloud/Notes/James/projects/research-homepage/`.
+
+## Theming
+- Each app owns its colours, radius and fonts in `app/globals.css` and `app/layout.tsx`. `packages/tailwind-config/globals.css` is the shared base and holds none of them.
+- Apply a shadcn preset from inside the app folder: `npx shadcn@latest apply <code> --only theme,font -y`. Default preset is `b7kBsBkgr5` (Geist body, Instrument Sans headings, Geist Mono for years, DOIs and metadata). Details in README, "Theming a site".
+- Shared components use semantic tokens only. No palette classes like `bg-blue-500`.
+- `apps/demo` uses the same preset, plus one extra token (`--brand`) for green text in dark mode.
+- Labs: the `teamMember` schema and `TeamList` are shared. Only `apps/template` has a `/team` route. The nav entry shows when a member exists.
 
 ## Scholar metrics
 - Publication count comes from the ORCID public API (`fetchPublicationCountByOrcid`). It groups preprint and published versions.

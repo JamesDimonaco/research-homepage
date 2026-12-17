@@ -1,20 +1,17 @@
 import type { Metadata } from "next";
-import { Libre_Franklin, Inter } from "next/font/google";
+import { Geist_Mono, Instrument_Sans, Geist } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider, SiteFooter, configureComponents } from "@research-homepage/components";
 import { urlForImage } from "@/sanity/lib/image";
 import HeaderWrapper from "./components/HeaderWrapper";
 import { PostHogProvider } from "./components/PostHogProvider";
+import { cn } from "@research-homepage/ui/lib/utils";
 
-const libreFranklin = Libre_Franklin({
-  variable: "--font-libre_franklin",
-  subsets: ["latin"],
-});
+const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
+const instrumentSansHeading = Instrument_Sans({subsets:['latin'],variable:'--font-heading'});
+
+const geistMono = Geist_Mono({subsets:['latin'],variable:'--font-mono'});
 
 // Configure shared components with app-specific dependencies
 configureComponents({ urlForImage });
@@ -60,10 +57,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${libreFranklin.variable} ${inter.variable} font-sans antialiased`}
-      >
+    <html lang="en" suppressHydrationWarning className={cn( geistMono.variable, "font-sans", geist.variable, instrumentSansHeading.variable)}>
+      <body>
         <PostHogProvider>
           <ThemeProvider
             attribute="class"

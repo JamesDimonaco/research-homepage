@@ -2,15 +2,17 @@ import Link from "next/link";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t py-6 text-center text-sm text-muted-foreground">
-      <Link
-        href="https://researchhomepage.com"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="hover:text-foreground transition-colors"
-      >
-        Site by James Dimonaco
-      </Link>
+    <footer className="mt-16 border-t">
+      <div className="container mx-auto px-4 py-6 text-sm text-muted-foreground md:px-6 lg:px-8">
+        <Link
+          href="https://research-homepage-demo.vercel.app"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-link"
+        >
+          Site by James Dimonaco
+        </Link>
+      </div>
     </footer>
   );
 }

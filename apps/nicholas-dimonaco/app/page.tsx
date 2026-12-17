@@ -90,7 +90,6 @@ export default async function Home() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(personJsonLd) }}
       />
       <section className="relative py-16 md:py-16 lg:py-24 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-secondary/5" />
         <div className="container mx-auto px-4 md:px-6 lg:px-8 relative">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             <div className="space-y-6">
@@ -117,19 +116,14 @@ export default async function Home() {
             </div>
             <div className="flex justify-center md:justify-end">
               {image ? (
-                <div className="relative max-w-[400px] mx-auto md:mx-0">
-                  <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 to-secondary/20 rounded-full blur-3xl" />
-                  <Card className="relative border-0 shadow-2xl rounded-full overflow-hidden aspect-square">
-                    <Image
-                      src={image}
-                      width={400}
-                      height={400}
-                      alt={homePage.name}
-                      className="rounded-full w-full h-full object-cover"
-                      priority
-                    />
-                  </Card>
-                </div>
+                <Image
+                  src={image}
+                  width={400}
+                  height={400}
+                  alt={homePage.name}
+                  className="aspect-square w-full max-w-[320px] rounded-full object-cover"
+                  priority
+                />
               ) : (
                 <div className="max-w-[400px] mx-auto md:mx-0">
                   <Card className="aspect-square rounded-full flex items-center justify-center">

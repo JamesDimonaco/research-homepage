@@ -1,133 +1,48 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/*
+ * Shared Tailwind v4 base for every site. It holds no colours, fonts or radius:
+ * each app owns those in its app/globals.css, which is written by
+ * `shadcn apply <preset> --only theme,font` (see README, "Theming a site").
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-body {
-  font-family: var(--font-libre_franklin), sans-serif;
+@source "../ui/components";
+@source "../components";
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+  --font-mono: var(--font-mono);
+  --font-heading: var(--font-heading);
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: var(--font-libre_franklin), sans-serif;
+@utility container {
+  max-width: 72rem;
 }
 
-@layer base {
-  :root {
-    /* Light mode */
-    --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
-
-    /* Card colors - subtle blue tint */
-    --card: 210 40% 98%;
-    --card-foreground: 222 47% 11%;
-
-    /* Primary - Deep blue */
-    --primary: 217 91% 40%;
-    --primary-foreground: 0 0% 100%;
-
-    /* Dark blue for hover states */
-    --primary-dark: 220 47% 20%;
-
-    /* Secondary - Teal accent */
-    --secondary: 173 80% 40%;
-    --secondary-foreground: 0 0% 100%;
-
-    /* Tertiary/Accent - Warm amber */
-    --accent: 38 92% 50%;
-    --accent-foreground: 222 47% 11%;
-
-    /* Muted colors for subtle elements */
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-
-    /* UI elements */
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 217 91% 40%;
-
-    /* Chart colors */
-    --chart-1: 217 91% 40%;
-    --chart-2: 173 80% 40%;
-    --chart-3: 38 92% 50%;
-    --chart-4: 262 83% 58%;
-    --chart-5: 339 90% 51%;
-
-    --radius: 0.5rem;
-  }
-
-  .dark {
-    /* Dark mode - Beautiful dark blue theme */
-    --background: 220 41% 10%;
-    --foreground: 0 0% 95%;
-
-    /* Card colors - slightly lighter dark blue */
-    --card: 220 39% 14%;
-    --card-foreground: 0 0% 95%;
-
-    /* Primary - Bright blue */
-    --primary: 217 91% 60%;
-    --primary-foreground: 222 47% 11%;
-
-    /* Dark blue for hover states */
-    --primary-dark: 217 91% 70%;
-
-    /* Secondary - Bright teal */
-    --secondary: 173 80% 50%;
-    --secondary-foreground: 222 47% 11%;
-
-    /* Tertiary/Accent - Warm amber */
-    --accent: 38 92% 50%;
-    --accent-foreground: 222 47% 11%;
-
-    /* Muted colors for subtle elements */
-    --muted: 220 35% 18%;
-    --muted-foreground: 218 11% 65%;
-
-    /* UI elements */
-    --popover: 220 39% 14%;
-    --popover-foreground: 0 0% 95%;
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 0 0% 95%;
-    --border: 220 30% 20%;
-    --input: 220 30% 20%;
-    --ring: 217 91% 60%;
-
-    /* Chart colors */
-    --chart-1: 217 91% 60%;
-    --chart-2: 173 80% 50%;
-    --chart-3: 38 92% 50%;
-    --chart-4: 262 83% 58%;
-    --chart-5: 339 90% 51%;
-  }
+@utility text-link {
+  @apply underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-primary;
 }
 
 @layer base {
   * {
-    @apply border-border;
-  }
-  html {
-    overflow-x: hidden;
+    @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
-    overflow-x: hidden;
-    width: 100%;
+    @apply bg-background text-foreground antialiased;
   }
-}
-
-@layer utilities {
-  .text-primary-dark {
-    color: hsl(var(--primary-dark));
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading tracking-tight text-balance;
   }
-  .hover\:text-primary-dark:hover {
-    color: hsl(var(--primary-dark));
+  p {
+    @apply text-pretty;
+  }
+  a:focus-visible,
+  summary:focus-visible {
+    @apply rounded-sm outline-2 outline-offset-2 outline-foreground;
   }
 }

@@ -1,6 +1,6 @@
 import { CV } from "@research-homepage/cms";
-import { Card, CardContent, CardHeader, Badge, Button } from "@research-homepage/ui";
-import { Download, FileText, Calendar, FileIcon } from "lucide-react";
+import { Button } from "@research-homepage/ui";
+import { formatMonth } from "../format";
 
 interface CVSectionProps {
   cvs: CV[];
@@ -13,132 +13,57 @@ interface CVSectionProps {
 export default function CVSection({ cvs, projectId, dataset }: CVSectionProps) {
   if (!cvs || cvs.length === 0) return null;
 
-  const primaryCV = cvs.find(cv => cv.isPrimary) ?? cvs[0];
-  if (!primaryCV) return null; // TypeScript guard - shouldn't reach due to length check above
-  const otherCVs = cvs.filter(cv => cv._id !== primaryCV._id);
+  const primary = cvs.find((cv) => cv.isPrimary) ?? cvs[0];
+  const ordered = [...cvs].sort(
+    (a, b) => Number(b === primary) - Number(a === primary),
+  );
 
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString("en-US", {
-      month: "long",
-      year: "numeric"
-    });
-  };
-
-  const getFileUrl = (file: CV['file']) => {
-    return `https://cdn.sanity.io/files/${projectId}/${dataset}/${file.asset._ref.replace('file-', '').replace('-', '.')}`;
-  };
+  const fileUrl = (file: CV["file"]) =>
+    `https://cdn.sanity.io/files/${projectId}/${dataset}/${file.asset._ref.replace("file-", "").replace("-", ".")}`;
 
   return (
-    <section className="py-16 bg-muted/30">
+    <section className="py-12 md:py-16">
       <div className="container mx-auto px-4 md:px-6 lg:px-8">
-        <h2 className="text-3xl md:text-4xl font-bold mb-8">
-          CV & Resume
-        </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {/* Primary CV - Featured */}
-          <Card className="md:col-span-2 lg:col-span-1 border-primary/20 shadow-lg">
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <h3 className="text-xl font-semibold flex items-center gap-2">
-                    <FileText className="w-5 h-5" />
-                    {primaryCV.title}
-                  </h3>
-                  <Badge variant="default" className="text-xs">
-                    Primary
-                  </Badge>
-                </div>
-                <Badge variant="outline" className="text-xs">
-                  {primaryCV.version}
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {primaryCV.description && (
-                <p className="text-sm text-muted-foreground">
-                  {primaryCV.description}
-                </p>
-              )}
-
-              <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                <div className="flex items-center gap-1">
-                  <Calendar className="w-3 h-3" />
-                  <span>Updated {formatDate(primaryCV.lastUpdated)}</span>
-                </div>
-                {primaryCV.pages && (
-                  <div className="flex items-center gap-1">
-                    <FileIcon className="w-3 h-3" />
-                    <span>{primaryCV.pages} pages</span>
-                  </div>
-                )}
-                {primaryCV.fileSize && (
-                  <span className="text-xs">{primaryCV.fileSize}</span>
-                )}
-              </div>
-
-              <a
-                href={getFileUrl(primaryCV.file)}
-                download
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Button className="w-full" size="sm">
-                  <Download className="w-4 h-4 mr-2" />
-                  Download {primaryCV.title}
-                </Button>
-              </a>
-            </CardContent>
-          </Card>
-
-          {/* Other CVs */}
-          {otherCVs.map((cv) => (
-            <Card key={cv._id} className="hover:shadow-md transition-shadow">
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <h3 className="text-lg font-medium flex items-center gap-2">
-                    <FileText className="w-4 h-4" />
-                    {cv.title}
-                  </h3>
-                  <Badge variant="outline" className="text-xs">
+        <h2 className="mb-6 text-2xl font-semibold md:text-3xl">CV</h2>
+        <ul className="max-w-3xl divide-y border-y">
+          {ordered.map((cv) => (
+            <li
+              key={cv._id}
+              className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-5"
+            >
+              <div className="min-w-0 space-y-1">
+                <h3 className="text-lg font-medium">
+                  {cv.title}{" "}
+                  <span className="font-mono text-sm font-normal text-muted-foreground">
                     {cv.version}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
+                  </span>
+                </h3>
                 {cv.description && (
-                  <p className="text-sm text-muted-foreground line-clamp-2">
-                    {cv.description}
-                  </p>
+                  <p className="max-w-[65ch] text-sm">{cv.description}</p>
                 )}
-
-                <div className="text-xs text-muted-foreground">
-                  Updated {formatDate(cv.lastUpdated)}
-                  {cv.pages && ` • ${cv.pages} pages`}
-                </div>
-
+                <p className="text-sm text-muted-foreground">
+                  {[
+                    `Updated ${formatMonth(cv.lastUpdated)}`,
+                    cv.pages && `${cv.pages} pages`,
+                    cv.fileSize,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </p>
+              </div>
+              <Button asChild variant={cv === primary ? "default" : "outline"}>
                 <a
-                  href={getFileUrl(cv.file)}
+                  href={fileUrl(cv.file)}
                   download
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <Button variant="outline" size="sm" className="w-full">
-                    <Download className="w-3 h-3 mr-1" />
-                    Download
-                  </Button>
+                  Download<span className="sr-only"> {cv.title}</span>
                 </a>
-              </CardContent>
-            </Card>
+              </Button>
+            </li>
           ))}
-        </div>
-
-        {cvs.length === 1 && (
-          <p className="text-sm text-muted-foreground text-center mt-6">
-            Additional CV versions can be added through Sanity Studio
-          </p>
-        )}
+        </ul>
       </div>
     </section>
   );

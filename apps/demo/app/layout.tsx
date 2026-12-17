@@ -1,59 +1,37 @@
 import type { Metadata } from "next";
-import { Libre_Franklin, Inter } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@research-homepage/components";
+import { cn } from "@research-homepage/ui/lib/utils";
+import { SITE_URL } from "./contact";
 
-const libre_franklin = Libre_Franklin({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-libre_franklin",
-});
+const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
-const inter = Inter({ subsets: ["latin"] });
+const instrumentSansHeading = Instrument_Sans({ subsets: ["latin"], variable: "--font-heading" });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://researchhomepage.com";
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
+
+const title = "Research Homepage: a free website for your research";
+const description =
+  "I'm James, a software developer. I make websites for researchers and host them free, for good. Email me your ORCID iD to get one.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Research Homepage - Professional Websites for Researchers & Labs",
+    default: title,
     template: "%s | Research Homepage",
   },
-  description:
-    "Create stunning websites for research labs, individual researchers, and academic groups. Beautiful, SEO-optimized sites featuring publications, projects, team members, datasets, and more. No coding required.",
+  description,
   keywords: [
-    // Lab-focused
-    "research lab website",
-    "lab website builder",
-    "laboratory website",
-    "research group website",
-    "academic lab site",
-    "lab homepage",
-    "research team website",
-    "lab page builder",
-    // Individual-focused
-    "academic website",
     "researcher website",
-    "professor website",
-    "academic portfolio",
-    "research homepage",
-    "publication portfolio",
-    "academic profile",
-    "researcher profile",
-    "PhD website",
-    "postdoc website",
-    "faculty website",
-    "scientist website",
-    "scholar website",
-    // General
-    "academic web presence",
-    "research publications website",
-    "academic homepage builder",
-    "research site builder",
+    "academic website",
+    "research lab website",
+    "academic homepage",
+    "publication list from ORCID",
+    "free website for researchers",
   ],
-  authors: [{ name: "Research Homepage", url: siteUrl }],
-  creator: "Research Homepage",
-  publisher: "Research Homepage",
+  authors: [{ name: "James Dimonaco" }],
+  creator: "James Dimonaco",
   formatDetection: {
     email: false,
     address: false,
@@ -61,19 +39,16 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    locale: "en_US",
-    url: siteUrl,
+    locale: "en_GB",
+    url: SITE_URL,
     siteName: "Research Homepage",
-    title: "Research Homepage - Websites for Researchers & Research Labs",
-    description:
-      "Create stunning websites for research labs and individual researchers. Beautiful, SEO-optimized sites featuring publications, projects, team members, and datasets.",
+    title,
+    description,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Research Homepage - Websites for Researchers & Labs",
-    description:
-      "Create stunning websites for research labs and researchers. No coding required.",
-    creator: "@researchhomepage",
+    title,
+    description,
   },
   robots: {
     index: true,
@@ -87,10 +62,8 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: siteUrl,
+    canonical: SITE_URL,
   },
-  category: "technology",
-  classification: "Academic Website Builder",
 };
 
 export default function RootLayout({
@@ -99,15 +72,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#0f172a" />
-      </head>
-      <body className={`${libre_franklin.variable} overflow-x-hidden`}>
+    <html
+      lang="en-GB"
+      suppressHydrationWarning
+      className={cn("font-sans", geist.variable, geistMono.variable, instrumentSansHeading.variable)}
+    >
+      <body>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

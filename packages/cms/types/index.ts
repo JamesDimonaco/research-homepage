@@ -290,3 +290,25 @@ export interface Blog {
   draft?: boolean;
   relatedPosts?: Blog[];
 }
+
+export interface TeamMember {
+  _id: string;
+  _type: "teamMember";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  name: string;
+  role?: string;
+  photo?: SanityImage & {
+    alt?: string;
+  };
+  bio?: string;
+  email?: string;
+  links?: Array<{
+    title: string;
+    url: string;
+    _key?: string;
+  }>;
+  order?: number;
+  isAlumni?: boolean;
+}

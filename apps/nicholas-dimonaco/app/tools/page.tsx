@@ -29,14 +29,14 @@ export default async function Tools() {
           {tools.map((tool, index) => {
             const image = tool.image ? urlForImage(tool.image) : null;
             return (
-              <Card key={index} className="flex flex-col">
+              <Card key={index} className={image ? "pt-0" : undefined}>
                 {image && (
                   <div className="relative w-full aspect-[4/3]">
                     <Image
                       src={image}
                       alt={tool.name}
                       fill
-                      className="object-contain rounded-t-lg bg-white"
+                      className="object-contain bg-white"
                       sizes="(max-width: 768px) 100vw, 33vw"
                     />
                   </div>

@@ -1,134 +1,78 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Card, CardContent, CardHeader, Badge, Button } from "@research-homepage/ui";
+import { Card, CardContent, Button, cn } from "@research-homepage/ui";
 import { Project } from "@research-homepage/cms";
-import { Calendar, Users, DollarSign, ExternalLink, FileText } from "lucide-react";
 import { getUrlForImage } from "../config";
+import { formatMonth, humanise } from "../format";
 
 interface ProjectCardProps {
   project: Project;
 }
 
+const plural = (count: number, noun: string) =>
+  `${count} ${noun}${count === 1 ? "" : "s"}`;
+
 export default function ProjectCard({ project }: ProjectCardProps) {
-  const urlForImage = getUrlForImage();
-  const imageUrl = project.image ? urlForImage(project.image) : null;
-
-  const statusColors = {
-    active: "bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20",
-    completed: "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20",
-    planning: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20",
-    on_hold: "bg-gray-500/10 text-gray-700 dark:text-gray-400 border-gray-500/20",
-  };
-
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
-  };
+  const imageUrl = project.image ? getUrlForImage()(project.image) : null;
+  const facts = [
+    project.funding?.source &&
+      `Funded by ${[project.funding.source, project.funding.amount].filter(Boolean).join(", ")}`,
+    project.collaborators?.length && plural(project.collaborators.length, "collaborator"),
+    project.publications?.length && plural(project.publications.length, "publication"),
+  ].filter(Boolean);
 
   return (
-    <Card className="h-full hover:shadow-lg transition-all duration-300 group border-l-[3px] border-l-teal-500 dark:border-l-teal-400">
-      <CardHeader className="space-y-4">
-        {imageUrl && (
-          <div className="relative h-48 w-full overflow-hidden rounded-lg">
-            <Image
-              src={imageUrl}
-              alt={project.title}
-              fill
-              className="object-cover group-hover:scale-105 transition-transform duration-300"
-            />
-          </div>
-        )}
-        <div className="space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="text-xl font-bold leading-tight group-hover:text-primary transition-colors">
-              {project.title}
-            </h3>
-            {project.featured && (
-              <Badge variant="secondary" className="shrink-0">Featured</Badge>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge
-              variant="outline"
-              className={statusColors[project.status]}
+    <Card className={cn("h-full", imageUrl && "pt-0")}>
+      {imageUrl && (
+        <div className="relative h-48 bg-muted">
+          <Image src={imageUrl} alt="" fill className="object-cover" />
+        </div>
+      )}
+      <CardContent className="flex flex-1 flex-col gap-3">
+        <p className="flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground">
+          <span>{humanise(project.status)}</span>
+          {project.startDate && (
+            <span>
+              {formatMonth(project.startDate)}
+              {project.endDate && ` to ${formatMonth(project.endDate)}`}
+            </span>
+          )}
+          {project.featured && <span>Featured</span>}
+        </p>
+        <h3 className="text-lg leading-snug font-semibold">
+          {project.slug ? (
+            <Link
+              href={`/projects/${project.slug.current}`}
+              className="decoration-primary decoration-2 underline-offset-4 hover:underline"
             >
-              {project.status.charAt(0).toUpperCase() + project.status.slice(1).replace('_', ' ')}
-            </Badge>
-
-            {project.startDate && (
-              <Badge variant="outline" className="text-xs">
-                <Calendar className="w-3 h-3 mr-1" />
-                {formatDate(project.startDate)}
-                {project.endDate && ` - ${formatDate(project.endDate)}`}
-              </Badge>
-            )}
-          </div>
-        </div>
-      </CardHeader>
-
-      <CardContent className="space-y-4">
-        <p className="text-muted-foreground line-clamp-3">{project.summary}</p>
-
-        {project.funding && project.funding.source && (
-          <div className="flex items-center gap-2 text-sm">
-            <DollarSign className="w-4 h-4 text-muted-foreground" />
-            <span className="text-muted-foreground">
-              {project.funding.source}
-              {project.funding.amount && ` • ${project.funding.amount}`}
-            </span>
-          </div>
-        )}
-
-        {project.collaborators && project.collaborators.length > 0 && (
-          <div className="flex items-center gap-2 text-sm">
-            <Users className="w-4 h-4 text-muted-foreground" />
-            <span className="text-muted-foreground">
-              {project.collaborators.length} collaborator{project.collaborators.length > 1 ? 's' : ''}
-            </span>
-          </div>
-        )}
-
-        {project.keywords && project.keywords.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {project.keywords.slice(0, 3).map((keyword, index) => (
-              <Badge key={index} variant="secondary" className="text-xs">
-                {keyword}
-              </Badge>
+              {project.title}
+            </Link>
+          ) : (
+            project.title
+          )}
+        </h3>
+        <p className="line-clamp-3 leading-relaxed">{project.summary}</p>
+        {facts.length > 0 && (
+          <ul className="space-y-1 text-muted-foreground">
+            {facts.map((fact) => (
+              <li key={String(fact)}>{fact}</li>
             ))}
-            {project.keywords.length > 3 && (
-              <Badge variant="secondary" className="text-xs">
-                +{project.keywords.length - 3}
-              </Badge>
-            )}
+          </ul>
+        )}
+        {project.keywords && project.keywords.length > 0 && (
+          <p className="text-muted-foreground">{project.keywords.join(", ")}</p>
+        )}
+        {project.links && project.links.length > 0 && (
+          <div className="mt-auto flex flex-wrap gap-2 pt-2">
+            {project.links.map((link, index) => (
+              <Button key={link._key || index} asChild size="sm" variant="outline">
+                <Link href={link.url} target="_blank" rel="noopener noreferrer">
+                  {link.title}
+                </Link>
+              </Button>
+            ))}
           </div>
         )}
-
-        <div className="flex flex-wrap gap-2 pt-2">
-          {project.slug && (
-            <Link href={`/projects/${project.slug.current}`}>
-              <Button size="sm" variant="default">
-                View Details
-              </Button>
-            </Link>
-          )}
-
-          {project.links && project.links.map((link, index) => (
-            <Link key={link._key || index} href={link.url} target="_blank" rel="noopener noreferrer">
-              <Button size="sm" variant="outline">
-                <ExternalLink className="w-3 h-3 mr-1" />
-                {link.title}
-              </Button>
-            </Link>
-          ))}
-
-          {project.publications && project.publications.length > 0 && (
-            <Badge variant="outline" className="text-xs">
-              <FileText className="w-3 h-3 mr-1" />
-              {project.publications.length} publication{project.publications.length > 1 ? 's' : ''}
-            </Badge>
-          )}
-        </div>
       </CardContent>
     </Card>
   );

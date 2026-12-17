@@ -26,7 +26,7 @@ This monorepo contains shared packages and example applications for creating pro
 | `@research-homepage/ui` | Shared shadcn/ui components |
 | `@research-homepage/components` | Domain-specific React components |
 | `@research-homepage/cms` | Sanity CMS schemas, types, and utilities |
-| `@research-homepage/tailwind-config` | Shared Tailwind CSS configuration |
+| `@research-homepage/tailwind-config` | Shared Tailwind v4 base CSS (no colours or fonts) |
 | `@research-homepage/typescript-config` | Shared TypeScript configuration |
 
 ## Features
@@ -210,7 +210,9 @@ export const schema = {
 - `Section` - Generic homepage section
 - `ContactSection` - Contact information display
 - `CVSection` - CV download section
-- `ResearchInterestsCloud` - Interactive tag cloud
+- `ResearchInterestsCloud` - Research interests, grouped by category
+- `PublicationList` - Publications as a reference list
+- `ScholarStats` - Citation metrics strip
 
 **Navigation:**
 - `Header` - Site header with navigation
@@ -221,35 +223,38 @@ export const schema = {
 - `ClickableImage` - Zoomable image
 - `PublicationImage` - Publication figure with zoom
 - `ShareButton` - Social sharing button
+- `CiteButton` - Copy a BibTeX entry
 
-## Customization
+## Theming a site
 
-### Tailwind CSS
+Each app owns its look. Colours, radius and fonts live in that app's
+`app/globals.css` and `app/layout.tsx`. Shared components use only semantic
+tokens (`bg-background`, `text-muted-foreground`, `font-heading`), so they
+restyle with no code change.
 
-Extend the base config in your app's `tailwind.config.ts`:
+A theme is a shadcn preset code. The researcher picks colours and fonts at
+<https://ui.shadcn.com/create> and sends the code back.
 
-```typescript
-import baseConfig from "@research-homepage/tailwind-config";
-
-export default {
-  ...baseConfig,
-  content: [
-    "./app/**/*.{js,ts,jsx,tsx}",
-    "../../packages/ui/**/*.{js,ts,jsx,tsx}",
-    "../../packages/components/**/*.{js,ts,jsx,tsx}",
-  ],
-};
+```bash
+cd apps/your-app-name                       # must run inside the app; --cwd does not work
+npx shadcn@latest preset decode <code>      # check what the code holds
+npx shadcn@latest apply <code> --only theme,font -y
 ```
 
-### Theming
+This rewrites the colour variables and radius in `app/globals.css`, the font
+imports in `app/layout.tsx`, and `baseColor` in `components.json`. Afterwards,
+delete any font import in `layout.tsx` that the new preset no longer uses.
 
-Override CSS variables in your app's `globals.css`:
+What a code may change per site: base colour, theme colour, chart colour,
+radius, body font and heading font. Always pass `--only theme,font`. The style
+(nova), the icon library (remixicon) and the menu settings are the same for
+every site, because the components in `packages/ui` are shared.
 
-```css
-:root {
-  --primary: 220 90% 50%;  /* Custom primary color */
-}
-```
+To add a shadcn component, run `npx shadcn@latest add <name>` inside
+`packages/ui`, then change its `cn` import to `../lib/utils`.
+
+`apps/demo` uses the default preset too. Its `app/globals.css` adds one token,
+`--brand`, for green text in dark mode.
 
 ## Deployment
 
@@ -340,7 +345,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 - Built with [Next.js](https://nextjs.org/), [Sanity](https://www.sanity.io/), and [Turborepo](https://turbo.build/)
 - UI components from [shadcn/ui](https://ui.shadcn.com/)
-- Icons from [Lucide](https://lucide.dev/)
+- Icons from [Remix Icon](https://remixicon.com/)
 
 ---
 

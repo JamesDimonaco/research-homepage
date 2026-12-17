@@ -17,9 +17,9 @@ export default async function ToolsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {tools?.map((tool) => (
-          <Card key={tool._id} className="hover:shadow-lg transition-shadow">
+          <Card key={tool._id} className={tool.image ? "pt-0" : undefined}>
             {tool.image && (
-              <div className="relative w-full h-48 overflow-hidden rounded-t-lg">
+              <div className="relative w-full h-48">
                 <Image
                   src={urlForImage(tool.image) || ""}
                   alt={tool.name}

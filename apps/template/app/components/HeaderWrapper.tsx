@@ -12,6 +12,7 @@ export default async function HeaderWrapper() {
     newsCount,
     toolsCount,
     blogCount,
+    teamCount,
     homePage,
   ] = await Promise.all([
     sanityFetch<number>({
@@ -35,6 +36,9 @@ export default async function HeaderWrapper() {
     sanityFetch<number>({
       query: `count(*[_type == "blog" && !draft])`,
     }),
+    sanityFetch<number>({
+      query: `count(*[_type == "teamMember"])`,
+    }),
     sanityFetch<HomePage>({
       query: `*[_type == "homePage"][0]{ name }`,
     }),
@@ -48,6 +52,7 @@ export default async function HeaderWrapper() {
     news: newsCount || 0,
     tools: toolsCount || 0,
     blog: blogCount || 0,
+    team: teamCount || 0,
   };
 
   // TODO: Update fallback name with your name
