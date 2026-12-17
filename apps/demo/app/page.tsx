@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Button } from "@research-homepage/ui";
 import { serializeJsonLd } from "@research-homepage/cms";
+import { ThemeToggle } from "@research-homepage/components";
 import exampleSite from "../public/example-site.png";
 import { EMAIL, SITE_URL } from "./contact";
 import { EmailBuilder } from "./components/EmailBuilder";
@@ -136,6 +137,7 @@ export default function HomePage() {
                 {label}
               </a>
             ))}
+            <ThemeToggle />
             <Button asChild className="h-9 px-3.5">
               <a href="#email">Email me</a>
             </Button>
@@ -160,7 +162,7 @@ export default function HomePage() {
                   <a href="#email">Email me your ORCID iD</a>
                 </Button>
                 <Button asChild variant="outline" className={bigButton}>
-                  <a href={NICHOLAS_URL}>See a real site</a>
+                  <a href={NICHOLAS_URL} target="_blank" rel="noopener noreferrer">See a real site</a>
                 </Button>
               </div>
               <p className="mt-4 font-mono text-[0.8125rem] text-muted-foreground">{EMAIL}</p>
@@ -168,6 +170,8 @@ export default function HomePage() {
             <figure>
               <a
                 href={`${NICHOLAS_URL}/publications`}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="block overflow-hidden rounded-xl border"
               >
                 <Image
@@ -179,7 +183,7 @@ export default function HomePage() {
                 />
               </a>
               <figcaption className="mt-3 text-sm text-muted-foreground">
-                <a href={NICHOLAS_URL} className="font-mono text-[0.8125rem] text-brand underline underline-offset-4">
+                <a href={NICHOLAS_URL} target="_blank" rel="noopener noreferrer" className="font-mono text-[0.8125rem] text-brand underline underline-offset-4">
                   nicholas.dimonaco.co.uk
                 </a>
                 , as it is today. Dr Nicholas Dimonaco is a computational biologist at Queen&apos;s
@@ -201,6 +205,8 @@ export default function HomePage() {
               <a
                 key={tool.name}
                 href={tool.href}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="block border-t px-5 py-4.5 transition-colors hover:bg-muted sm:px-6 lg:border-t-0 lg:border-l lg:p-6"
               >
                 <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-lg leading-snug font-semibold">
@@ -335,7 +341,7 @@ export default function HomePage() {
               </p>
               <p>Not fussed? Say so and I&apos;ll pick something sensible.</p>
               <Button asChild variant="outline" className={`${bigButton} mt-2`}>
-                <a href="https://ui.shadcn.com/create">Open ui.shadcn.com/create</a>
+                <a href="https://ui.shadcn.com/create" target="_blank" rel="noopener noreferrer">Open ui.shadcn.com/create</a>
               </Button>
             </div>
             <LookPicker />
@@ -357,13 +363,17 @@ export default function HomePage() {
             so if your grant needs an app or a bigger website built, the same address works.
           </p>
           <ul className="grid gap-1.5">
-            {[
+            {([
               [`mailto:${EMAIL}`, EMAIL],
               [MYETAL_URL, "MyEtAl"],
               [TAXON_SYNC_URL, "Taxon Sync"],
-            ].map(([href, label]) => (
+            ] as const).map(([href, label]) => (
               <li key={href}>
-                <a href={href} className="text-brand underline underline-offset-4">
+                <a
+                  href={href}
+                  {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  className="text-brand underline underline-offset-4"
+                >
                   {label}
                 </a>
               </li>
