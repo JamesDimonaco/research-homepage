@@ -39,7 +39,15 @@ export function EmailBuilder() {
     "",
     clean.name ? `Thanks,\n${clean.name}` : "Thanks",
   ].join("\n");
-  const mailto = `mailto:${EMAIL}?subject=${encodeURIComponent(SUBJECT)}&body=${encodeURIComponent(body)}`;
+  const to = encodeURIComponent(EMAIL);
+  const subject = encodeURIComponent(SUBJECT);
+  const text = encodeURIComponent(body);
+  // A mailto link does nothing when the browser has no email app set up, so webmail gets its own links.
+  const sendLinks = [
+    { href: `mailto:${EMAIL}?subject=${subject}&body=${text}`, label: "Open in my email app", newTab: false },
+    { href: `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${subject}&body=${text}`, label: "Open in Gmail", newTab: true },
+    { href: `https://outlook.office.com/mail/deeplink/compose?to=${to}&subject=${subject}&body=${text}`, label: "Open in Outlook", newTab: true },
+  ];
 
   // Typing changes the email, so an old "Copied" message would be wrong.
   const edit = (set: (value: string) => void) => (value: string) => {
@@ -131,9 +139,18 @@ export function EmailBuilder() {
           {body}
         </pre>
         <div className="mt-4 flex flex-wrap gap-3">
-          <Button asChild className="h-11 px-4 text-[0.9375rem]">
-            <a href={mailto}>Open in my email app</a>
-          </Button>
+          {sendLinks.map(({ href, label, newTab }, i) => (
+            <Button
+              key={label}
+              asChild
+              variant={i === 0 ? "default" : "outline"}
+              className="h-11 px-4 text-[0.9375rem]"
+            >
+              <a href={href} {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+                {label}
+              </a>
+            </Button>
+          ))}
           <Button
             type="button"
             variant="outline"

@@ -186,8 +186,7 @@ export default function HomePage() {
                 <a href={NICHOLAS_URL} target="_blank" rel="noopener noreferrer" className="py-1 font-mono text-[0.8125rem] text-brand underline underline-offset-4">
                   nicholas.dimonaco.co.uk
                 </a>
-                , as it is today. Dr Nicholas Dimonaco is a computational biologist at Queen&apos;s
-                University Belfast, and my brother. His is the only live site so far.
+                , as it is today.
               </figcaption>
             </figure>
           </div>
