@@ -18,6 +18,8 @@ export type ToolDraft = {
 
 const PAGE_SIZE = 100;
 
+export const GITHUB_REPO = /^https?:\/\/(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[/?#].*)?$/i;
+
 /** Accepts `NickJD`, `@NickJD` or a github.com URL. Null when it is none of those. */
 export function parseGithubUsername(input: string): string | null {
   const name = input
@@ -39,8 +41,16 @@ export function normaliseGithubLink(link: string): string {
     .replace(/\.git$/, "");
 }
 
+/** "owner/repo" for any link into a GitHub repo, so subpaths still match. */
+export function repoKey(link: string): string {
+  const match = link.trim().match(GITHUB_REPO);
+  return match ? `${match[1]}/${match[2]}`.toLowerCase() : normaliseGithubLink(link);
+}
+
 /** The repo id outlives a rename, so the document id is built from it. */
 export const toolDocumentId = (repo: GithubRepo) => `github-${repo.id}`;
+
+export const baseId = (id: string) => id.replace(/^drafts\./, "");
 
 /**
  * A repo is on the site when a Tool has its link, or when an earlier import of

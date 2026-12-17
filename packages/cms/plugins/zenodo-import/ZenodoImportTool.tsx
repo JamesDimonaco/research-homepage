@@ -28,13 +28,12 @@ import {
   toDatasetDocument,
   type ZenodoDataset,
 } from "./zenodo";
+import { fillToolDraft } from "../tool-draft";
 import {
-  draftCopy,
   mapSoftware,
   planSoftware,
   softwareToTool,
   type ExistingTool,
-  type StoredDocument,
   type ZenodoSoftware,
 } from "./software";
 
@@ -185,20 +184,7 @@ export function ZenodoImportTool() {
           await client.createIfNotExists(softwareToTool(s));
           done.tools += 1;
         } else if (s.plan.kind === "add-doi") {
-          const { toolId } = s.plan;
-          const draftId = `drafts.${toolId}`;
-          const published = await client.fetch<StoredDocument | null>(
-            `*[_id == $id][0]`,
-            { id: toolId },
-            { perspective: "raw" },
-          );
-          // The DOI goes on a draft, so the live Tool only changes when the
-          // researcher publishes. An existing draft keeps its other edits.
-          const tx = client.transaction();
-          if (published) tx.createIfNotExists(draftCopy(published));
-          await tx
-            .patch(draftId, (p) => p.setIfMissing({ doi: s.doi }))
-            .commit();
+          await fillToolDraft(client, s.plan.toolId, { doi: s.doi });
           done.dois += 1;
         }
       }

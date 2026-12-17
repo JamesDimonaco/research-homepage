@@ -1,5 +1,5 @@
 import { normaliseDoi } from "../orcid-import/openalex";
-import { normaliseGithubLink } from "../github-import/github";
+import { baseId, GITHUB_REPO, repoKey } from "../github-import/github";
 import { stripHtml, type ZenodoRecord } from "./zenodo";
 
 // Sanity returns unset fields as null.
@@ -28,11 +28,6 @@ export interface ZenodoSoftware {
   plan: SoftwarePlan;
 }
 
-export type StoredDocument = Record<string, unknown> & {
-  _id: string;
-  _type: string;
-};
-
 export interface ToolDocument {
   _id: string;
   _type: "tool";
@@ -41,8 +36,6 @@ export interface ToolDocument {
   githubLink?: string;
   doi: string;
 }
-
-const GITHUB_REPO = /^https?:\/\/(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[/?#].*)?$/i;
 
 /**
  * Zenodo's GitHub integration links each release back to its repo with
@@ -55,12 +48,6 @@ export function githubLinkFromRecord(record: ZenodoRecord): string | undefined {
     if (match) return `https://github.com/${match[1]}/${match[2]}`;
   }
   return undefined;
-}
-
-/** "owner/repo" for any link into a GitHub repo, so subpaths still match. */
-function repoKey(link: string): string {
-  const match = link.trim().match(GITHUB_REPO);
-  return match ? `${match[1]}/${match[2]}`.toLowerCase() : normaliseGithubLink(link);
 }
 
 export function mapSoftware(record: ZenodoRecord): ZenodoSoftware | null {
@@ -86,8 +73,6 @@ export function mapSoftware(record: ZenodoRecord): ZenodoSoftware | null {
     plan: { kind: "new" },
   };
 }
-
-const baseId = (id: string) => id.replace(/^drafts\./, "");
 
 /**
  * Decides what an import does with each software record. `tools` holds every
@@ -138,10 +123,4 @@ export function softwareToTool(s: ZenodoSoftware): ToolDocument {
     ...(s.githubLink ? { githubLink: s.githubLink } : {}),
     doi: s.doi,
   };
-}
-
-/** A published document as a new draft, so an edit stays unpublished. */
-export function draftCopy(published: StoredDocument): StoredDocument {
-  const { _rev, _createdAt, _updatedAt, ...fields } = published;
-  return { ...fields, _id: `drafts.${published._id}` };
 }
