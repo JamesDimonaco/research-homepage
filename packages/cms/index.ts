@@ -1,28 +1,23 @@
-// Schemas
-export * from "./schemas";
+// Server-safe exports for site pages. Studio tools and schemas live in
+// "@research-homepage/cms/studio".
 
 // Library utilities
 export { createSanityClient, type SanityClientConfig, type QueryParams } from "./lib/client";
 export { createImageBuilder, type ImageBuilderConfig } from "./lib/image";
 export { serializeJsonLd, safeUrl, stripUnsafeChars } from "./lib/security";
 
-// Plugins
-export { DoiInput, createDoiInput, type DoiInputConfig } from "./plugins/doi-input";
+// Scholar data from OpenAlex and ORCID
 export {
-  orcidImportTool,
   fetchWorksByOrcid,
   fetchAuthorByOrcid,
   fetchScholarMetrics,
-  fetchPublicationCountByOrcid,
-  fetchWorksFromOrcid,
   normaliseOrcid,
   normaliseDoi,
   type MappedWork,
   type AuthorProfile,
   type ScholarMetrics,
-} from "./plugins/orcid-import";
-export { githubImportTool } from "./plugins/github-import";
-export { zenodoImportTool } from "./plugins/zenodo-import";
+} from "./plugins/orcid-import/openalex";
+export { fetchPublicationCountByOrcid, fetchWorksFromOrcid } from "./plugins/orcid-import/orcid";
 
 // Types
 export * from "./types";

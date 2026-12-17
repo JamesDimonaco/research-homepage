@@ -11,7 +11,7 @@ import {
   githubImportTool,
   orcidImportTool,
   zenodoImportTool,
-} from "@research-homepage/cms";
+} from "@research-homepage/cms/studio";
 
 // Go to https://www.sanity.io/docs/api-versioning to learn how API versioning works
 const apiVersion = process.env.NEXT_PUBLIC_SANITY_API_VERSION || "2024-06-10";

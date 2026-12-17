@@ -8,6 +8,7 @@
   "types": "./index.ts",
   "exports": {
     ".": "./index.ts",
+    "./studio": "./studio.ts",
     "./schemas": "./schemas/index.ts",
     "./schemas/*": "./schemas/*",
     "./lib/*": "./lib/*",

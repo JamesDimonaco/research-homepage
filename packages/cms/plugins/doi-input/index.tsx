@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useState } from "react";
 import { StringInputProps, set, unset, useClient, useFormValue } from "sanity";
 import { Stack, Text, TextInput, Button, Card, Box, Flex } from "@sanity/ui";
