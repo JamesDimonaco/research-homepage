@@ -1,6 +1,6 @@
 /*
- * Shared Tailwind v4 base for every site. It holds no colours, fonts or radius:
- * each app owns those in its app/globals.css, which is written by
+ * Shared Tailwind v4 base for every site. It holds no literal colours, fonts or
+ * radius: each app owns those in its app/globals.css, which is written by
  * `shadcn apply <preset> --only theme,font` (see README, "Theming a site").
  */
 @import "tailwindcss";
@@ -15,6 +15,22 @@
   --font-serif: var(--font-serif);
   --font-mono: var(--font-mono);
   --font-heading: var(--font-heading);
+  --color-control: var(--control);
+}
+
+/*
+ * Contrast floor for every preset. These are mixed from the preset's own
+ * foreground and background, so they follow light and dark mode. `html:root`
+ * outranks the `:root` and `.dark` blocks that `shadcn apply` writes.
+ * Secondary text reaches 7:1 on the page and 4.5:1 on cards and muted panels.
+ * The focus ring reaches 3:1 at the 50% opacity the shadcn components use.
+ * `--control` is the 3:1 edge of a form field.
+ */
+html:root {
+  --muted-foreground: color-mix(in oklch, var(--foreground) 72%, var(--background));
+  --border: color-mix(in oklch, var(--foreground) 15%, var(--background));
+  --ring: var(--foreground);
+  --control: color-mix(in oklch, var(--foreground) 45%, var(--background));
 }
 
 @utility container {
@@ -22,7 +38,8 @@
 }
 
 @utility text-link {
-  @apply underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-primary;
+  /* The padding lifts a one-line link to the 24px target size without moving the text. */
+  @apply py-0.5 underline decoration-foreground/40 underline-offset-4 transition-colors hover:decoration-primary;
 }
 
 @layer base {
@@ -42,7 +59,9 @@
     @apply text-pretty;
   }
   a:focus-visible,
-  summary:focus-visible {
+  button:focus-visible,
+  summary:focus-visible,
+  [tabindex="0"]:focus-visible {
     @apply rounded-sm outline-2 outline-offset-2 outline-foreground;
   }
 }
