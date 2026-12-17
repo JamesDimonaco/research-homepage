@@ -46,5 +46,7 @@ This is a consulting lead-gen play, not a SaaS. Onboarding is manual on purpose.
 ## Gotchas
 - James's brother pushes feature work straight to `origin/main`. Fetch and fast-forward before you start, then run `pnpm install`. Stale `node_modules` makes the dev server 500 on `PostHogProvider`.
 - Work from a fresh worktree off `origin/main`. `feature/growth-sprint` and `feature/sales-ready` diverged long ago.
+- Page code imports `@research-homepage/cms` only. Schemas and Studio tools live in `@research-homepage/cms/studio`, which only `sanity.config.ts` imports. A page that reaches Studio code ships 2 MB of Sanity to every visitor.
+- `/studio` renders in the browser only (`Studio.tsx`, `ssr: false`). On the server, Sanity bundles jsdom, which crashes `next start`.
 - Studio custom tools mount in a fixed-height `overflow: hidden` pane. Use `<Flex direction="column" height="fill">`, then a scrollable `<Box flex={1} overflow="auto">`, then a sticky footer `<Card>`. A plain `<Container>` clips.
 - TODO: register a dedicated ORCID app instead of reusing myetal's credentials.

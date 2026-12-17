@@ -25,7 +25,7 @@ This monorepo contains shared packages and example applications for creating pro
 |---------|-------------|
 | `@research-homepage/ui` | Shared shadcn/ui components |
 | `@research-homepage/components` | Domain-specific React components |
-| `@research-homepage/cms` | Sanity CMS schemas, types, and utilities |
+| `@research-homepage/cms` | Sanity client, types and utilities. Schemas and Studio tools are in `@research-homepage/cms/studio` |
 | `@research-homepage/tailwind-config` | Shared Tailwind v4 base CSS (no colours or fonts) |
 | `@research-homepage/typescript-config` | Shared TypeScript configuration |
 
@@ -171,8 +171,10 @@ export { client, sanityFetch };
 
 In your `sanity/schema.ts`:
 
+Schemas come from the `/studio` entry. Only `sanity.config.ts` and `sanity/schema.ts` may import it: it pulls in Sanity's UI, and a page that imports it ships that to every visitor.
+
 ```typescript
-import { allSchemas } from "@research-homepage/cms";
+import { allSchemas } from "@research-homepage/cms/studio";
 
 export const schema = {
   types: allSchemas,

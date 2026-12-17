@@ -21,12 +21,3 @@ export const orcidImportTool = definePlugin({
   ],
 });
 
-export {
-  fetchWorksByOrcid,
-  fetchAuthorByOrcid,
-  fetchScholarMetrics,
-  normaliseOrcid,
-  normaliseDoi,
-} from "./openalex";
-export type { MappedWork, AuthorProfile, ScholarMetrics } from "./openalex";
-export { fetchPublicationCountByOrcid, fetchWorksFromOrcid } from "./orcid";
