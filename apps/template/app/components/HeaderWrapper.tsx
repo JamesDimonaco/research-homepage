@@ -28,13 +28,13 @@ export default async function HeaderWrapper() {
       query: `count(*[_type == "dataset"])`,
     }),
     sanityFetch<number>({
-      query: `count(*[_type == "news" && !draft])`,
+      query: `count(*[_type == "news" && draft != true])`,
     }),
     sanityFetch<number>({
       query: `count(*[_type == "tool"])`,
     }),
     sanityFetch<number>({
-      query: `count(*[_type == "blog" && !draft])`,
+      query: `count(*[_type == "blog" && draft != true])`,
     }),
     sanityFetch<number>({
       query: `count(*[_type == "teamMember"])`,

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Instrument_Sans, Geist } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider, SiteFooter, configureComponents } from "@research-homepage/components";
+import { ThemeProvider, configureComponents } from "@research-homepage/components";
 import { urlForImage } from "@/sanity/lib/image";
-import HeaderWrapper from "./components/HeaderWrapper";
 import { PostHogProvider } from "./components/PostHogProvider";
 import { cn } from "@research-homepage/ui/lib/utils";
 
@@ -66,9 +65,7 @@ export default function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
-            <HeaderWrapper />
-            <main>{children}</main>
-            <SiteFooter />
+            {children}
           </ThemeProvider>
         </PostHogProvider>
       </body>
