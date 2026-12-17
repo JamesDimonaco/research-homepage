@@ -125,6 +125,10 @@ function setupName(text: string): string | undefined {
     const c = text[i] ?? "";
     if (quote) {
       if (c === quote && text[i - 1] !== "\\") quote = "";
+    } else if (c === "#") {
+      // A comment runs to the end of the line, and may hold an apostrophe.
+      const end = text.indexOf("\n", i);
+      i = end < 0 ? text.length : end;
     } else if (c === '"' || c === "'") {
       quote = c;
     } else if ("([{".includes(c)) {

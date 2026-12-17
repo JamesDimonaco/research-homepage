@@ -238,7 +238,12 @@ describe("declaredNames", () => {
     expect(declaredNames("setup.py", text)).toEqual(["real-tool"]);
   });
 
-  // Only the package's own name is sent to PyPI, never an author or an index.
+  it("skips a comment with an apostrophe in setup()", () => {
+    const text = 'setup(\n    # don\'t pin numpy\n    name="ORForise",\n)\n';
+    expect(declaredNames("setup.py", text)).toEqual(["ORForise"]);
+  });
+
+    // Only the package's own name is sent to PyPI, never an author or an index.
   it("ignores names outside the package's own section", () => {
     const text = `[project]\nname = "ORForise"\n\n[[project.authors]]\nname = "Nicholas"\n\n[[tool.uv.index]]\nname = "pytorch"\n`;
     expect(declaredNames("pyproject.toml", text)).toEqual(["ORForise"]);
