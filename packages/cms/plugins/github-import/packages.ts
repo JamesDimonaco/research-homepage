@@ -46,7 +46,9 @@ const ownerOf = (link: string) => link.trim().match(GITHUB_REPO)?.[1]?.toLowerCa
  * The project's name, if a PyPI account or organisation named like the GitHub
  * owner owns it, and it links to a repo of theirs. Any repo of theirs counts,
  * because a link can carry a typo or an old repo name. Links are free text
- * that a squatter can copy. The owning account is not.
+ * anyone can copy. A matching account is harder: a squatter must take the
+ * researcher's name on PyPI first, which only works if they have no account.
+ * A researcher whose PyPI name differs adds the name by hand.
  */
 export function pypiPackageFor(project: PypiProject, githubLink: string): string | undefined {
   const { name, home_page, project_urls } = project.info ?? {};
@@ -90,11 +92,15 @@ export function biocondaPackageFor(
 export function declaredNames(file: string, text: string): string[] {
   const names: string[] = [];
   if (file === "setup.py") {
-    // Only a quoted value: name=NAME is a variable.
-    for (const [, name] of text.matchAll(/\bname\s*=\s*["']([^"']+)["']/g)) names.push(name ?? "");
+    // The first name in the setup() call, so an Extension's is skipped. Only a
+    // quoted value: name=NAME is a variable.
+    const call = text.slice(Math.max(0, text.search(/\bsetup\s*\(/)));
+    const name = call.match(/\bname\s*=\s*["']([^"']+)["']/)?.[1];
+    if (name && /\bsetup\s*\(/.test(text)) names.push(name);
   } else {
     let section = "";
-    for (const line of text.split("\n")) {
+    for (const raw of text.split("\n")) {
+      const line = raw.replace(/\s+[#;].*$/, "");
       const header = line.match(/^\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*$/);
       if (header) {
         section = header[1] ?? "";
@@ -121,8 +127,8 @@ async function fetchText(url: string, source: string): Promise<string | null> {
   return res.text();
 }
 
-// Anyone can publish a PyPI package that links to a repo, so PyPI is only
-// asked about names the researcher's own repo declares.
+// Only names the researcher's own repo declares are looked up. pypiPackageFor
+// then checks who owns the package.
 async function findPypiPackage(names: string[], githubLink: string) {
   for (const name of names) {
     const json = await fetchText(`${PYPI}/${encodeURIComponent(name)}/json`, "PyPI");
@@ -154,6 +160,7 @@ export async function fetchPackages(repo: { name: string; html_url: string }): P
   const files = await Promise.allSettled(
     PACKAGING_FILES.map((file) => fetchText(`${RAW}/${match[1]}/${match[2]}/HEAD/${file}`, "GitHub")),
   );
+  // One name per file at most, so PyPI is asked about three names at most.
   const declared = uniqueNames(
     files.flatMap((f, i) =>
       f.status === "fulfilled" && f.value ? declaredNames(PACKAGING_FILES[i] ?? "", f.value) : [],

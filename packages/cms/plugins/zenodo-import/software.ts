@@ -11,7 +11,7 @@ export interface ExistingTool {
 }
 
 export type SoftwarePlan =
-  | { kind: "new" }
+  | { kind: "new"; sameRepoAs?: string }
   | { kind: "add-doi"; toolId: string; toolName: string }
   | { kind: "on-site" };
 
@@ -88,8 +88,8 @@ export function planSoftware(
   const ids = new Set(tools.map((t) => baseId(t._id)));
   // setIfMissing keeps only the first DOI, so later matches change nothing.
   const claimed = new Set<string>();
-  // Repos already given a new Tool by an earlier record in this run.
-  const planned = new Set<string>();
+  // Repos already given a new Tool by an earlier record, with its name.
+  const planned = new Map<string, string>();
 
   return software.map((s): ZenodoSoftware => {
     const onSite =
@@ -103,8 +103,9 @@ export function planSoftware(
       ? tools.find((t) => t.githubLink && repoKey(t.githubLink) === key)
       : undefined;
     if (!match) {
-      if (key && planned.has(key)) return { ...s, plan: { kind: "on-site" } };
-      if (key) planned.add(key);
+      const sameRepoAs = key ? planned.get(key) : undefined;
+      if (sameRepoAs) return { ...s, plan: { kind: "new", sameRepoAs } };
+      if (key) planned.set(key, s.name);
       return { ...s, plan: { kind: "new" } };
     }
 

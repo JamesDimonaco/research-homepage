@@ -218,10 +218,13 @@ export function GithubImportTool() {
                 on the site are skipped.
               </Text>
               <Text size={1} muted>
-                Packages on PyPI or Bioconda that link back to a repository are
-                added too, so each Tool card shows how to install it. Tools
-                already on the site get the package names they are missing,
-                as a draft.
+                Package names from PyPI and Bioconda are added too, so each
+                Tool card shows how to install it. A PyPI package counts when
+                the repository names it and a PyPI account with the same name
+                as the GitHub account owns it. A Bioconda recipe counts when
+                that GitHub account maintains it. Tools already on the site get
+                the names they are missing, as a draft. Add any other package
+                name on the Tool by hand.
               </Text>
             </Stack>
 

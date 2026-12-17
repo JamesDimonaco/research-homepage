@@ -151,10 +151,15 @@ describe("planSoftware", () => {
     expect(planned.map((s) => s.plan.kind)).toEqual(["add-doi", "on-site"]);
   });
 
-  it("offers one new Tool per repo, from the first matching record", () => {
+  // Either record may be the one to keep, so both stay selectable, and the
+  // later one warns that it would make a second Tool for the repo.
+  it("flags a second record for a repo that already has a new Tool planned", () => {
     const other = { ...investigut, id: 99, conceptrecid: "98", conceptdoi: "10.5281/zenodo.98" };
     const planned = planSoftware([mapSoftware(investigut)!, mapSoftware(other)!], []);
-    expect(planned.map((s) => s.plan.kind)).toEqual(["new", "on-site"]);
+    expect(planned.map((s) => s.plan)).toEqual([
+      { kind: "new" },
+      { kind: "new", sameRepoAs: "InvestiGut" },
+    ]);
   });
 
   // The DOI only ever goes on the draft, which needs a published or draft copy.

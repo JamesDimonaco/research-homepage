@@ -215,6 +215,17 @@ describe("declaredNames", () => {
     expect(declaredNames(file, text)).toEqual([name]);
   });
 
+  it("reads a header and a name with comments after them", () => {
+    const text = '[project]  # PEP 621\nname = "ORForise"  # on PyPI\n';
+    expect(declaredNames("pyproject.toml", text)).toEqual(["ORForise"]);
+  });
+
+  // An extension module's name is not the package's name.
+  it("reads only the name in setup.py's setup() call", () => {
+    const text = 'ext = Extension(name="pkg.fast")\nsetup(\n    name="ORForise",\n    ext_modules=[Extension(name="pkg.slow")],\n)\n';
+    expect(declaredNames("setup.py", text)).toEqual(["ORForise"]);
+  });
+
   // Only the package's own name is sent to PyPI, never an author or an index.
   it("ignores names outside the package's own section", () => {
     const text = `[project]\nname = "ORForise"\n\n[[project.authors]]\nname = "Nicholas"\n\n[[tool.uv.index]]\nname = "pytorch"\n`;
@@ -321,6 +332,17 @@ describe("fetchPackages", () => {
       [RECIPE_URL]: ok(recipe),
     });
     expect((await fetchPackages(repo)).packages).toEqual({ biocondaPackage: "orforise" });
+  });
+
+  it("asks PyPI about three declared names at most", async () => {
+    const fetchMock = stubFetch({
+      [`${REPO_FILE}pyproject.toml`]: ok('[project]\nname = "a"\n'),
+      [`${REPO_FILE}setup.cfg`]: ok("[metadata]\nname = b\n"),
+      [`${REPO_FILE}setup.py`]: ok("setup(name='c', ext_modules=[Extension(name='d')])\n"),
+    });
+    await fetchPackages(repo);
+    const asked = fetchMock.mock.calls.filter(([url]) => url.startsWith("https://pypi.org"));
+    expect(asked.length).toBeLessThanOrEqual(3);
   });
 
   it("reads setup.cfg when pyproject.toml has no name", async () => {
