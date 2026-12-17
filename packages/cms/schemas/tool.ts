@@ -1,4 +1,5 @@
 import { defineField, defineType } from "sanity";
+import { normaliseDoi } from "../plugins/orcid-import/openalex";
 
 const toolType = defineType({
   name: "tool",
@@ -19,6 +20,19 @@ const toolType = defineType({
       name: "githubLink",
       title: "GitHub Link",
       type: "url",
+    }),
+    defineField({
+      name: "doi",
+      title: "DOI",
+      type: "string",
+      description: "Citable DOI, such as one from a Zenodo release. Shown on the tool's card.",
+      // The card links to doi.org, so anything else would be a broken link.
+      validation: (Rule) =>
+        Rule.custom((value?: string) =>
+          !value || /^10\.\d{4,9}\/\S+$/.test(normaliseDoi(value) ?? "")
+            ? true
+            : "Enter a DOI, such as 10.5281/zenodo.1234567",
+        ),
     }),
     defineField({
       name: "linkButtonText",

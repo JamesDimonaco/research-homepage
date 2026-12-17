@@ -74,6 +74,7 @@ export interface Tool {
   name: string;
   description: string;
   githubLink: string;
+  doi?: string;
   linkButtonText?: string;
   image?: SanityImage;
 }

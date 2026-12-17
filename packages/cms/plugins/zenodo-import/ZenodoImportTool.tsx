@@ -28,10 +28,27 @@ import {
   toDatasetDocument,
   type ZenodoDataset,
 } from "./zenodo";
+import {
+  draftCopy,
+  mapSoftware,
+  planSoftware,
+  softwareToTool,
+  type ExistingTool,
+  type StoredDocument,
+  type ZenodoSoftware,
+} from "./software";
 
 const API_VERSION = "2024-06-10";
 
 type Phase = "idle" | "fetching" | "review" | "importing" | "done";
+
+interface Imported {
+  datasets: number;
+  tools: number;
+  dois: number;
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export function ZenodoImportTool() {
   const client = useClient({ apiVersion: API_VERSION });
@@ -40,18 +57,28 @@ export function ZenodoImportTool() {
   const [error, setError] = useState<string | null>(null);
   const [missingOrcid, setMissingOrcid] = useState(false);
   const [datasets, setDatasets] = useState<ZenodoDataset[]>([]);
-  const [softwareCount, setSoftwareCount] = useState(0);
+  const [software, setSoftware] = useState<ZenodoSoftware[]>([]);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
-  const [importedCount, setImportedCount] = useState(0);
+  const [imported, setImported] = useState<Imported>({
+    datasets: 0,
+    tools: 0,
+    dois: 0,
+  });
 
-  const selectableCount = useMemo(
-    () => datasets.filter((d) => !d.alreadyExists).length,
+  const newDatasets = useMemo(
+    () => datasets.filter((d) => !d.alreadyExists),
     [datasets],
   );
+  const newSoftware = useMemo(
+    () => software.filter((s) => s.plan.kind !== "on-site"),
+    [software],
+  );
+  const selectableCount = newDatasets.length + newSoftware.length;
   const selectedCount = useMemo(
     () =>
-      datasets.filter((d) => selected[d.recordId] && !d.alreadyExists).length,
-    [datasets, selected],
+      [...newDatasets, ...newSoftware].filter((r) => selected[r.recordId])
+        .length,
+    [newDatasets, newSoftware, selected],
   );
 
   const handleFetch = useCallback(async () => {
@@ -59,9 +86,9 @@ export function ZenodoImportTool() {
     setError(null);
     setMissingOrcid(false);
     setDatasets([]);
-    setSoftwareCount(0);
+    setSoftware([]);
     setSelected({});
-    setImportedCount(0);
+    setImported({ datasets: 0, tools: 0, dois: 0 });
 
     try {
       const stored: string | null = await client.fetch(
@@ -75,17 +102,20 @@ export function ZenodoImportTool() {
       }
 
       const split = splitRecords(await fetchZenodoRecords(orcidId));
-      setSoftwareCount(split.softwareCount);
-
-      if (!split.datasets.length) {
-        setError(`No datasets found on Zenodo for ORCID iD ${orcidId}.`);
+      const mappedSoftware = split.software
+        .map(mapSoftware)
+        .filter((s): s is ZenodoSoftware => s !== null);
+      if (!split.datasets.length && !mappedSoftware.length) {
+        setError(
+          `No datasets or software found on Zenodo for ORCID iD ${orcidId}.`,
+        );
         setPhase("idle");
         return;
       }
 
       // "raw" so drafts count as on the site too.
       const ids = split.datasets.map((d) => d.documentId);
-      const [existingDois, existingIds] = await Promise.all([
+      const [existingDois, existingIds, tools] = await Promise.all([
         client.fetch<string[]>(
           `*[_type == "dataset" && defined(doi)].doi`,
           {},
@@ -96,13 +126,23 @@ export function ZenodoImportTool() {
           { ids: ids.flatMap((id) => [id, `drafts.${id}`]) },
           { perspective: "raw" },
         ),
+        client.fetch<ExistingTool[]>(
+          `*[_type == "tool"]{_id, name, githubLink, doi}`,
+          {},
+          { perspective: "raw" },
+        ),
       ]);
       const flagged = flagExisting(split.datasets, existingDois, existingIds);
+      const planned = planSoftware(mappedSoftware, tools);
 
+      // A new Tool needs a judgement call: much software on Zenodo is
+      // analysis code, not a tool. Adding a DOI to a matching Tool is safe.
       const preselect: Record<string, boolean> = {};
       for (const d of flagged) preselect[d.recordId] = !d.alreadyExists;
+      for (const s of planned) preselect[s.recordId] = s.plan.kind === "add-doi";
 
       setDatasets(flagged);
+      setSoftware(planned);
       setSelected(preselect);
       setPhase("review");
     } catch (err) {
@@ -118,40 +158,66 @@ export function ZenodoImportTool() {
   const setAll = useCallback(
     (value: boolean) => {
       const next: Record<string, boolean> = {};
-      for (const d of datasets) next[d.recordId] = value && !d.alreadyExists;
+      for (const r of [...newDatasets, ...newSoftware]) next[r.recordId] = value;
       setSelected(next);
     },
-    [datasets],
+    [newDatasets, newSoftware],
   );
 
   const handleImport = useCallback(async () => {
-    const toImport = datasets.filter(
-      (d) => selected[d.recordId] && !d.alreadyExists,
-    );
-    if (!toImport.length) return;
+    const datasetsToImport = newDatasets.filter((d) => selected[d.recordId]);
+    const softwareToImport = newSoftware.filter((s) => selected[s.recordId]);
+    if (!datasetsToImport.length && !softwareToImport.length) return;
 
     setPhase("importing");
     setError(null);
-    let created = 0;
+    const done: Imported = { datasets: 0, tools: 0, dois: 0 };
 
     try {
-      for (const d of toImport) {
-        // The id comes from the Zenodo concept record, so a repeat run cannot
-        // make a second draft of the same dataset.
+      // Ids come from the Zenodo concept record, so a repeat run cannot make
+      // a second draft of the same dataset or Tool.
+      for (const d of datasetsToImport) {
         await client.createIfNotExists(toDatasetDocument(d));
-        created += 1;
+        done.datasets += 1;
       }
-      setImportedCount(created);
+      for (const s of softwareToImport) {
+        if (s.plan.kind === "new") {
+          await client.createIfNotExists(softwareToTool(s));
+          done.tools += 1;
+        } else if (s.plan.kind === "add-doi") {
+          const { toolId } = s.plan;
+          const draftId = `drafts.${toolId}`;
+          const published = await client.fetch<StoredDocument | null>(
+            `*[_id == $id][0]`,
+            { id: toolId },
+            { perspective: "raw" },
+          );
+          // The DOI goes on a draft, so the live Tool only changes when the
+          // researcher publishes. An existing draft keeps its other edits.
+          const tx = client.transaction();
+          if (published) tx.createIfNotExists(draftCopy(published));
+          await tx
+            .patch(draftId, (p) => p.setIfMissing({ doi: s.doi }))
+            .commit();
+          done.dois += 1;
+        }
+      }
+      setImported(done);
       setPhase("done");
     } catch (err) {
+      const soFar = [
+        plural(done.datasets, "dataset"),
+        plural(done.tools, "Tool"),
+        plural(done.dois, "DOI"),
+      ].join(", ");
       setError(
-        `Imported ${created} before an error: ${
+        `Imported ${soFar} before an error: ${
           err instanceof Error ? err.message : "unknown"
         }. Safe to retry. Duplicates are skipped.`,
       );
       setPhase("review");
     }
-  }, [datasets, selected, client]);
+  }, [newDatasets, newSoftware, selected, client]);
 
   const busy = phase === "fetching" || phase === "importing";
   const reviewing = phase === "review" || phase === "importing";
@@ -165,10 +231,10 @@ export function ZenodoImportTool() {
         <Container width={2}>
           <Stack space={5}>
             <Stack space={3}>
-              <Heading size={3}>Import datasets from Zenodo</Heading>
+              <Heading size={3}>Import from Zenodo</Heading>
               <Text size={1} muted>
-                <strong>Step 1.</strong> Find the Zenodo datasets listed under
-                the ORCID iD on your Home Page.
+                <strong>Step 1.</strong> Find the Zenodo datasets and software
+                listed under the ORCID iD on your Home Page.
               </Text>
               <Text size={1} muted>
                 <strong>Step 2.</strong> Tick the ones to add and press{" "}
@@ -179,7 +245,7 @@ export function ZenodoImportTool() {
 
             <Box>
               <Button
-                text={phase === "fetching" ? "Searching…" : "Find my datasets"}
+                text={phase === "fetching" ? "Searching…" : "Find my records"}
                 tone="primary"
                 icon={phase === "fetching" ? Spinner : SearchIcon}
                 disabled={busy}
@@ -215,12 +281,13 @@ export function ZenodoImportTool() {
                   </Text>
                   <Stack space={2}>
                     <Text size={2} weight="semibold">
-                      Imported {importedCount} dataset
-                      {importedCount === 1 ? "" : "s"} as drafts.
+                      Saved as drafts: {plural(imported.datasets, "dataset")},{" "}
+                      {plural(imported.tools, "new Tool")},{" "}
+                      {plural(imported.dois, "DOI")} added to Tools.
                     </Text>
                     <Text size={1} muted>
-                      Open the Datasets list to review them. Each draft needs a
-                      data type before you can publish it.
+                      Review them in the Datasets and Tools lists. Each dataset
+                      needs a data type before you can publish it.
                     </Text>
                   </Stack>
                 </Flex>
@@ -228,97 +295,112 @@ export function ZenodoImportTool() {
             )}
 
             {reviewing && (
-              <Stack space={3}>
-                <Flex align="center" justify="space-between" gap={3}>
-                  <Text size={1} muted>
-                    {datasets.length} dataset{datasets.length === 1 ? "" : "s"}{" "}
-                    · {selectableCount} new · {selectedCount} selected
-                  </Text>
-                  <Inline space={2}>
-                    <Button
-                      mode="ghost"
-                      fontSize={1}
-                      text="Select all new"
-                      onClick={() => setAll(true)}
-                      disabled={phase === "importing"}
-                    />
-                    <Button
-                      mode="ghost"
-                      fontSize={1}
-                      text="Clear"
-                      onClick={() => setAll(false)}
-                      disabled={phase === "importing"}
-                    />
-                  </Inline>
-                </Flex>
+              <Flex align="center" justify="space-between" gap={3}>
+                <Text size={1} muted>
+                  {selectableCount} new · {selectedCount} selected
+                </Text>
+                <Inline space={2}>
+                  <Button
+                    mode="ghost"
+                    fontSize={1}
+                    text="Select all new"
+                    onClick={() => setAll(true)}
+                    disabled={phase === "importing"}
+                  />
+                  <Button
+                    mode="ghost"
+                    fontSize={1}
+                    text="Clear"
+                    onClick={() => setAll(false)}
+                    disabled={phase === "importing"}
+                  />
+                </Inline>
+              </Flex>
+            )}
 
+            {reviewing && datasets.length > 0 && (
+              <Stack space={3}>
+                <Heading as="h2" size={1}>
+                  {plural(datasets.length, "dataset")}
+                </Heading>
                 <Stack space={2}>
                   {datasets.map((d) => (
-                    <Card
+                    <RecordRow
                       key={d.recordId}
-                      padding={3}
-                      radius={2}
-                      shadow={1}
-                      tone={d.alreadyExists ? "transparent" : "default"}
+                      title={d.title}
+                      onSite={d.alreadyExists}
+                      checked={!!selected[d.recordId]}
+                      disabled={phase === "importing"}
+                      onToggle={() => toggle(d.recordId)}
+                      doi={d.doi}
                     >
-                      <Flex gap={3} align="flex-start">
-                        <Box paddingTop={1}>
-                          <Checkbox
-                            checked={!!selected[d.recordId] && !d.alreadyExists}
-                            disabled={d.alreadyExists || phase === "importing"}
-                            onChange={() => toggle(d.recordId)}
-                          />
-                        </Box>
-                        <Stack space={2} flex={1}>
-                          <Text size={1} weight="semibold">
-                            {d.title}
-                          </Text>
-                          <Inline space={2}>
-                            {d.releaseDate && (
-                              <Badge tone="primary" fontSize={0}>
-                                {d.releaseDate.slice(0, 4)}
-                              </Badge>
-                            )}
-                            {d.version && (
-                              <Badge tone="default" fontSize={0}>
-                                v{d.version.replace(/^v/i, "")}
-                              </Badge>
-                            )}
-                            {d.license ? (
-                              <Badge tone="positive" fontSize={0}>
-                                {d.license}
-                              </Badge>
-                            ) : (
-                              <Badge tone="caution" fontSize={0}>
-                                {d.zenodoLicenseId
-                                  ? `licence not mapped: ${d.zenodoLicenseId}`
-                                  : "no licence on Zenodo"}
-                              </Badge>
-                            )}
-                            {d.alreadyExists && (
-                              <Badge tone="default" fontSize={0}>
-                                already on site
-                              </Badge>
-                            )}
-                          </Inline>
-                          {d.doi && (
-                            <Text size={0} muted>
-                              doi:{d.doi}
-                            </Text>
-                          )}
-                        </Stack>
-                      </Flex>
-                    </Card>
+                      {d.releaseDate && (
+                        <Badge tone="primary" fontSize={0}>
+                          {d.releaseDate.slice(0, 4)}
+                        </Badge>
+                      )}
+                      {d.version && (
+                        <Badge tone="default" fontSize={0}>
+                          v{d.version.replace(/^v/i, "")}
+                        </Badge>
+                      )}
+                      {d.license ? (
+                        <Badge tone="positive" fontSize={0}>
+                          {d.license}
+                        </Badge>
+                      ) : (
+                        <Badge tone="caution" fontSize={0}>
+                          {d.zenodoLicenseId
+                            ? `licence not mapped: ${d.zenodoLicenseId}`
+                            : "no licence on Zenodo"}
+                        </Badge>
+                      )}
+                    </RecordRow>
                   ))}
                 </Stack>
               </Stack>
             )}
 
-            {softwareCount > 0 && phase !== "fetching" && (
-              <Text size={1} muted>
-                {softwareCount} software record
-                {softwareCount === 1 ? " was" : "s were"} left out.
-              </Text>
+            {reviewing && software.length > 0 && (
+              <Stack space={3}>
+                <Heading as="h2" size={1}>
+                  {plural(software.length, "software record")}
+                </Heading>
+                <Text size={1} muted>
+                  Each becomes a Tool that shows its DOI, so visitors can cite
+                  it. If a Tool already links to the same GitHub repo, the DOI
+                  is added to that Tool instead.
+                </Text>
+                <Stack space={2}>
+                  {software.map((s) => (
+                    <RecordRow
+                      key={s.recordId}
+                      title={s.name}
+                      onSite={s.plan.kind === "on-site"}
+                      checked={!!selected[s.recordId]}
+                      disabled={phase === "importing"}
+                      onToggle={() => toggle(s.recordId)}
+                      doi={s.doi}
+                    >
+                      {s.plan.kind === "new" && (
+                        <Badge tone="primary" fontSize={0}>
+                          new Tool
+                        </Badge>
+                      )}
+                      {s.plan.kind === "add-doi" && (
+                        <Badge tone="positive" fontSize={0}>
+                          adds DOI to {s.plan.toolName}
+                        </Badge>
+                      )}
+                      {s.githubLink && (
+                        <Badge tone="default" fontSize={0}>
+                          {s.githubLink.replace(/^https:\/\/github\.com\//, "")}
+                        </Badge>
+                      )}
+                    </RecordRow>
+                  ))}
+                </Stack>
+              </Stack>
             )}
           </Stack>
         </Container>
@@ -349,5 +431,55 @@ export function ZenodoImportTool() {
         </Card>
       )}
     </Flex>
+  );
+}
+
+function RecordRow({
+  title,
+  onSite,
+  checked,
+  disabled,
+  onToggle,
+  doi,
+  children,
+}: {
+  title: string;
+  onSite: boolean;
+  checked: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+  doi?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card padding={3} radius={2} shadow={1} tone={onSite ? "transparent" : "default"}>
+      <Flex gap={3} align="flex-start">
+        <Box paddingTop={1}>
+          <Checkbox
+            checked={checked && !onSite}
+            disabled={onSite || disabled}
+            onChange={onToggle}
+          />
+        </Box>
+        <Stack space={2} flex={1}>
+          <Text size={1} weight="semibold">
+            {title}
+          </Text>
+          <Inline space={2}>
+            {children}
+            {onSite && (
+              <Badge tone="default" fontSize={0}>
+                already on site
+              </Badge>
+            )}
+          </Inline>
+          {doi && (
+            <Text size={0} muted>
+              doi:{doi}
+            </Text>
+          )}
+        </Stack>
+      </Flex>
+    </Card>
   );
 }

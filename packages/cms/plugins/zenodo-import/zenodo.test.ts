@@ -177,7 +177,7 @@ describe("mapRecord", () => {
 });
 
 describe("splitRecords", () => {
-  it("keeps datasets and counts the software left out", () => {
+  it("keeps datasets and software apart, and drops other types", () => {
     const software = {
       ...record,
       id: 2,
@@ -188,14 +188,9 @@ describe("splitRecords", () => {
       id: 3,
       metadata: { ...record.metadata, resource_type: { type: "poster" } },
     };
-    const { datasets, softwareCount } = splitRecords([
-      record,
-      software,
-      software,
-      poster,
-    ]);
-    expect(datasets.map((d) => d.recordId)).toEqual(["10038476"]);
-    expect(softwareCount).toBe(2);
+    const split = splitRecords([record, software, poster]);
+    expect(split.datasets.map((d) => d.recordId)).toEqual(["10038476"]);
+    expect(split.software).toEqual([software]);
   });
 });
 

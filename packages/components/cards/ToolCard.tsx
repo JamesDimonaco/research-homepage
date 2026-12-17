@@ -1,13 +1,15 @@
 import Image from "next/image";
 import { RiArrowRightUpLine, RiGithubFill } from "@remixicon/react";
 import { Button, Card, CardContent, cn } from "@research-homepage/ui";
-import { safeUrl, type Tool } from "@research-homepage/cms";
+import { normaliseDoi, safeUrl, type Tool } from "@research-homepage/cms";
 import { getUrlForImage } from "../config";
+import { ExternalLink } from "../details/DetailPage";
 
 export default function ToolCard({ tool }: { tool: Tool }) {
   const imageUrl = tool.image ? getUrlForImage()(tool.image) : null;
   const href = safeUrl(tool.githubLink);
   const onGithub = href?.includes("github.com");
+  const doi = normaliseDoi(tool.doi);
 
   return (
     <Card className={cn("h-full", imageUrl && "pt-0")}>
@@ -26,6 +28,14 @@ export default function ToolCard({ tool }: { tool: Tool }) {
       <CardContent className="flex flex-1 flex-col gap-3">
         <h2 className="text-lg leading-snug font-semibold">{tool.name}</h2>
         {tool.description && <p className="leading-relaxed">{tool.description}</p>}
+        {doi && (
+          <p className="text-sm text-muted-foreground">
+            Cite as{" "}
+            <ExternalLink href={`https://doi.org/${doi}`}>
+              <span className="font-mono">doi:{doi}</span>
+            </ExternalLink>
+          </p>
+        )}
         {href && (
           <div className="mt-auto pt-2">
             <Button asChild variant="outline" size="lg">
