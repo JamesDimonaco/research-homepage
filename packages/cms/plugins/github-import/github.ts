@@ -61,7 +61,11 @@ export function repoKey(link: string): string {
 /** The repo id outlives a rename, so the document id is built from it. */
 export const toolDocumentId = (repo: GithubRepo) => `github-${repo.id}`;
 
-export const baseId = (id: string) => id.replace(/^drafts\./, "");
+/** The published id behind a draft or a Content Release copy. */
+export const baseId = (id: string) => id.replace(/^(?:drafts|versions\.[^.]+)\./, "");
+
+/** The import writes drafts only, which needs a published or draft copy. */
+export const isReleaseCopy = (id: string) => id.startsWith("versions.");
 
 /**
  * A repo is on the site when a Tool has its link, or when an earlier import of

@@ -112,7 +112,7 @@ export function ZenodoImportTool() {
         return;
       }
 
-      // "raw" so drafts count as on the site too.
+      // "raw" so drafts and Content Release copies count as on the site too.
       const ids = split.datasets.map((d) => d.documentId);
       const [existingDois, existingIds, tools] = await Promise.all([
         client.fetch<string[]>(
@@ -126,7 +126,7 @@ export function ZenodoImportTool() {
           { perspective: "raw" },
         ),
         client.fetch<ExistingTool[]>(
-          `*[_type == "tool" && !(_id in path("versions.**"))]{_id, name, githubLink, doi}`,
+          `*[_type == "tool"]{_id, name, githubLink, doi}`,
           {},
           { perspective: "raw" },
         ),

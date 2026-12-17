@@ -1,5 +1,5 @@
 import { normaliseDoi } from "../orcid-import/openalex";
-import { baseId, GITHUB_REPO, repoKey } from "../github-import/github";
+import { baseId, GITHUB_REPO, isReleaseCopy, repoKey } from "../github-import/github";
 import { stripHtml, type ZenodoRecord } from "./zenodo";
 
 // Sanity returns unset fields as null.
@@ -51,7 +51,9 @@ export function githubLinkFromRecord(record: ZenodoRecord): string | undefined {
 }
 
 export function mapSoftware(record: ZenodoRecord): ZenodoSoftware | null {
-  const name = record.metadata?.title?.trim();
+  const title = record.metadata?.title?.trim();
+  // Zenodo's GitHub integration titles a release "owner/repo: tag".
+  const name = title?.match(/^[\w.-]+\/([\w.-]+): \S/)?.[1] ?? title;
   const versionDoi = normaliseDoi(record.doi);
   const doi = normaliseDoi(record.conceptdoi) || versionDoi;
   if (record.id === undefined || record.id === "" || !name || !doi) return null;
@@ -86,6 +88,8 @@ export function planSoftware(
   const ids = new Set(tools.map((t) => baseId(t._id)));
   // setIfMissing keeps only the first DOI, so later matches change nothing.
   const claimed = new Set<string>();
+  // Repos already given a new Tool by an earlier record in this run.
+  const planned = new Set<string>();
 
   return software.map((s): ZenodoSoftware => {
     const onSite =
@@ -98,16 +102,20 @@ export function planSoftware(
     const match = key
       ? tools.find((t) => t.githubLink && repoKey(t.githubLink) === key)
       : undefined;
-    if (!match) return { ...s, plan: { kind: "new" } };
+    if (!match) {
+      if (key && planned.has(key)) return { ...s, plan: { kind: "on-site" } };
+      if (key) planned.add(key);
+      return { ...s, plan: { kind: "new" } };
+    }
 
     const toolId = baseId(match._id);
-    // Either copy of the Tool may hold a DOI. Never replace one.
-    const hasDoi =
-      claimed.has(toolId) || tools.some((t) => baseId(t._id) === toolId && t.doi);
+    const copies = tools.filter((t) => baseId(t._id) === toolId);
+    // Any copy of the Tool may hold a DOI. Never replace one.
+    const hasDoi = claimed.has(toolId) || copies.some((t) => t.doi);
     claimed.add(toolId);
     return {
       ...s,
-      plan: hasDoi
+      plan: hasDoi || copies.every((t) => isReleaseCopy(t._id))
         ? { kind: "on-site" }
         : { kind: "add-doi", toolId, toolName: match.name || s.name },
     };

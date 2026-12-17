@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  baseId,
   fetchUserRepos,
   flagExisting,
   normaliseGithubLink,
@@ -80,6 +81,13 @@ describe("flagExisting", () => {
     expect(flagExisting([repo()], [tool])[0]?.toolId).toBe("tool-a");
   });
 
+  // Otherwise the import would offer a second Tool for the same repo.
+  it("finds a Tool that exists only in a Content Release", () => {
+    expect(flagExisting([repo()], [{ _id: "versions.rABC.github-101" }])[0]?.toolId).toBe(
+      "github-101",
+    );
+  });
+
   it("finds nothing when no Tool has a link", () => {
     expect(flagExisting([repo()], [{ _id: "tool-a", githubLink: null }])[0]?.toolId).toBeUndefined();
   });
@@ -97,6 +105,16 @@ describe("flagExisting", () => {
     expect(flagExisting([renamed], [{ _id: "drafts.github-101" }])[0]?.toolId).toBe(
       "github-101",
     );
+  });
+});
+
+describe("baseId", () => {
+  it.each([
+    ["tool-1", "tool-1"],
+    ["drafts.tool-1", "tool-1"],
+    ["versions.rABC.tool-1", "tool-1"],
+  ])("reads %s as %s", (id, base) => {
+    expect(baseId(id)).toBe(base);
   });
 });
 

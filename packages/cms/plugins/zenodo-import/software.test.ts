@@ -83,6 +83,18 @@ describe("mapSoftware", () => {
     });
   });
 
+  // Zenodo's GitHub integration titles a release "owner/repo: tag".
+  it("names a GitHub release record after its repo", () => {
+    const release = { ...investigut, metadata: { ...investigut.metadata, title: "Matt-Schmitz/InvestiGUT: v1.1.3" } };
+    expect(mapSoftware(release)?.name).toBe("InvestiGUT");
+  });
+
+  it("keeps a title with a colon that is not a release title", () => {
+    const title = "Analysis code for: Milk permeate supplementation";
+    const record = { ...investigut, metadata: { ...investigut.metadata, title } };
+    expect(mapSoftware(record)?.name).toBe(title);
+  });
+
   it("falls back to the version DOI when there is no concept DOI", () => {
     const mapped = mapSoftware({ ...investigut, conceptdoi: undefined });
     expect(mapped?.doi).toBe("10.5281/zenodo.17045289");
@@ -137,6 +149,21 @@ describe("planSoftware", () => {
       [{ _id: "tool-1", name: "InvestiGut", githubLink: "https://github.com/Matt-Schmitz/InvestiGUT" }],
     );
     expect(planned.map((s) => s.plan.kind)).toEqual(["add-doi", "on-site"]);
+  });
+
+  it("offers one new Tool per repo, from the first matching record", () => {
+    const other = { ...investigut, id: 99, conceptrecid: "98", conceptdoi: "10.5281/zenodo.98" };
+    const planned = planSoftware([mapSoftware(investigut)!, mapSoftware(other)!], []);
+    expect(planned.map((s) => s.plan.kind)).toEqual(["new", "on-site"]);
+  });
+
+  // The DOI only ever goes on the draft, which needs a published or draft copy.
+  it("adds nothing to a Tool that exists only in a Content Release", () => {
+    expect(
+      plan([
+        { _id: "versions.rABC.tool-1", name: "InvestiGut", githubLink: "https://github.com/Matt-Schmitz/InvestiGUT" },
+      ]),
+    ).toEqual({ kind: "on-site" });
   });
 
   it("names the published Tool when only its draft was returned", () => {
