@@ -21,6 +21,12 @@ const toolType = defineType({
       type: "url",
     }),
     defineField({
+      name: "doi",
+      title: "DOI",
+      type: "string",
+      description: "Citable DOI, such as one from a Zenodo release. Shown on the tool's card.",
+    }),
+    defineField({
       name: "linkButtonText",
       title: "Link Button Text",
       type: "string",

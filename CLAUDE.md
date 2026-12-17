@@ -37,7 +37,7 @@ This is a consulting lead-gen play, not a SaaS. Onboarding is manual on purpose.
 - Publication count comes from the ORCID public API (`fetchPublicationCountByOrcid`). It groups preprint and published versions.
 - Citations, h-index, i10 and abstracts come from OpenAlex. Do not use OpenAlex `works_count`. It counts every preprint and dataset (49 against about 17).
 - The importer is `packages/cms/plugins/orcid-import/`. It uses OpenAlex because Studio tools run in the browser, where ORCID OAuth would need a secret.
-- Two more Studio importers sit beside it: `github-import` (repos to Tools) and `zenodo-import` (Zenodo datasets to Datasets, found by the `homePage` ORCID iD). Every importer creates drafts only, with an id built from the source id, and skips what is already on the site.
+- Two more Studio importers sit beside it: `github-import` (repos to Tools) and `zenodo-import` (Zenodo datasets to Datasets, and software to Tools with a citable DOI, found by the `homePage` ORCID iD). Every importer creates drafts only, with an id built from the source id, and skips what is already on the site.
 - The metrics strip shows only when the `homePage` doc has an `orcid` value.
 - `homePage` has manual overrides (`citationsOverride`, `hIndexOverride`, `i10IndexOverride`, `publicationsOverride`, `metricsSourceLabel`) to pin Google Scholar numbers. Override wins over the live source.
 - Unset Sanity fields come back as `null`, not `undefined`. Use `x || default`, not default parameters.

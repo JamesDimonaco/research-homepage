@@ -30,6 +30,7 @@ export interface ZenodoRecord {
     access_right?: string;
     description?: string;
     resource_type?: { type?: string };
+    related_identifiers?: { identifier?: string; relation?: string }[];
   };
   links?: { self_html?: string };
 }
@@ -188,18 +189,18 @@ export function mapRecord(record: ZenodoRecord): ZenodoDataset | null {
 
 export function splitRecords(records: ZenodoRecord[]): {
   datasets: ZenodoDataset[];
-  softwareCount: number;
+  software: ZenodoRecord[];
 } {
   const datasets: ZenodoDataset[] = [];
-  let softwareCount = 0;
+  const software: ZenodoRecord[] = [];
   for (const record of records) {
     const type = record.metadata?.resource_type?.type;
-    if (type === "software") softwareCount += 1;
+    if (type === "software") software.push(record);
     if (type !== "dataset") continue;
     const mapped = mapRecord(record);
     if (mapped) datasets.push(mapped);
   }
-  return { datasets, softwareCount };
+  return { datasets, software };
 }
 
 /**
