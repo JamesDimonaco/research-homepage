@@ -5,7 +5,7 @@ export function SiteFooter() {
     <footer className="mt-16 border-t">
       <div className="container mx-auto px-4 py-6 text-sm text-muted-foreground md:px-6 lg:px-8">
         <Link
-          href="https://research-homepage-demo.vercel.app"
+          href="https://researchhome.page"
           target="_blank"
           rel="noopener noreferrer"
           className="text-link inline-block py-1"
