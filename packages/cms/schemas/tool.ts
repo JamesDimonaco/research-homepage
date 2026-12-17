@@ -1,4 +1,5 @@
 import { defineField, defineType } from "sanity";
+import { isBiocondaName, isPypiName } from "../plugins/github-import/packages";
 import { normaliseDoi } from "../plugins/orcid-import/openalex";
 
 const toolType = defineType({
@@ -32,6 +33,28 @@ const toolType = defineType({
           !value || /^10\.\d{4,9}\/\S+$/.test(normaliseDoi(value) ?? "")
             ? true
             : "Enter a DOI, such as 10.5281/zenodo.1234567",
+        ),
+    }),
+    defineField({
+      name: "pypiPackage",
+      title: "PyPI package",
+      type: "string",
+      description: "Name on pypi.org, such as ORForise. The card shows the pip install command.",
+      validation: (Rule) =>
+        Rule.custom((value?: string) =>
+          !value || isPypiName(value) ? true : "Enter a PyPI package name, such as ORForise",
+        ),
+    }),
+    defineField({
+      name: "biocondaPackage",
+      title: "Bioconda package",
+      type: "string",
+      description: "Name in Bioconda, such as orforise. The card shows the conda install command.",
+      validation: (Rule) =>
+        Rule.custom((value?: string) =>
+          !value || isBiocondaName(value)
+            ? true
+            : "Enter a Bioconda package name in lower case, such as orforise",
         ),
     }),
     defineField({

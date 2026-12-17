@@ -75,6 +75,8 @@ export interface Tool {
   description: string;
   githubLink: string;
   doi?: string;
+  pypiPackage?: string;
+  biocondaPackage?: string;
   linkButtonText?: string;
   image?: SanityImage;
 }

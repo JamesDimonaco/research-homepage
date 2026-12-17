@@ -1,3 +1,5 @@
+import type { Packages } from "./packages";
+
 export type GithubRepo = {
   id: number;
   name: string;
@@ -6,9 +8,18 @@ export type GithubRepo = {
   fork: boolean;
 };
 
-export type RepoRow = GithubRepo & { alreadyExists: boolean };
+/** Sanity returns unset fields as null. */
+export type ExistingTool = {
+  _id: string;
+  githubLink?: string | null;
+  pypiPackage?: string | null;
+  biocondaPackage?: string | null;
+};
 
-export type ToolDraft = {
+/** `toolId` is the base id of the Tool already on the site for this repo. */
+export type RepoRow = GithubRepo & { toolId?: string };
+
+export type ToolDraft = Packages & {
   _id: string;
   _type: "tool";
   name: string;
@@ -56,18 +67,14 @@ export const baseId = (id: string) => id.replace(/^drafts\./, "");
  * A repo is on the site when a Tool has its link, or when an earlier import of
  * it exists (draft or published) under its document id.
  */
-export function flagExisting(
-  repos: GithubRepo[],
-  existingLinks: string[],
-  existingIds: string[],
-): RepoRow[] {
-  const links = new Set(existingLinks.map(normaliseGithubLink));
-  const ids = new Set(existingIds.map((id) => id.replace(/^drafts\./, "")));
-  return repos.map((r) => ({
-    ...r,
-    alreadyExists:
-      links.has(normaliseGithubLink(r.html_url)) || ids.has(toolDocumentId(r)),
-  }));
+export function flagExisting(repos: GithubRepo[], tools: ExistingTool[]): RepoRow[] {
+  return repos.map((r) => {
+    const link = normaliseGithubLink(r.html_url);
+    const tool =
+      tools.find((t) => baseId(t._id) === toolDocumentId(r)) ??
+      tools.find((t) => t.githubLink && normaliseGithubLink(t.githubLink) === link);
+    return tool ? { ...r, toolId: baseId(tool._id) } : { ...r };
+  });
 }
 
 export function visibleRepos<T extends GithubRepo>(
@@ -77,7 +84,11 @@ export function visibleRepos<T extends GithubRepo>(
   return showForks ? repos : repos.filter((r) => !r.fork);
 }
 
-export function repoToTool(repo: GithubRepo, typedDescription: string): ToolDraft {
+export function repoToTool(
+  repo: GithubRepo,
+  typedDescription: string,
+  packages: Packages,
+): ToolDraft {
   const description = repo.description?.trim() || typedDescription.trim();
   return {
     _id: `drafts.${toolDocumentId(repo)}`,
@@ -85,6 +96,7 @@ export function repoToTool(repo: GithubRepo, typedDescription: string): ToolDraf
     name: repo.name,
     ...(description ? { description } : {}),
     githubLink: repo.html_url,
+    ...packages,
   };
 }
 

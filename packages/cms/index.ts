@@ -18,6 +18,7 @@ export {
   type ScholarMetrics,
 } from "./plugins/orcid-import/openalex";
 export { fetchPublicationCountByOrcid, fetchWorksFromOrcid } from "./plugins/orcid-import/orcid";
+export { isBiocondaName, isPypiName } from "./plugins/github-import/packages";
 
 // Types
 export * from "./types";
