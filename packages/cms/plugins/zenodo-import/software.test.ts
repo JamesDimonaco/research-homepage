@@ -171,6 +171,16 @@ describe("planSoftware", () => {
     ).toEqual({ kind: "on-site" });
   });
 
+  // The DOI goes on the regular draft, so that copy must be the repo's Tool.
+  it("adds nothing when only a release copy links to the repo", () => {
+    expect(
+      plan([
+        { _id: "tool-1", name: "Other", githubLink: "https://github.com/NickJD/Other" },
+        { _id: "versions.rABC.tool-1", name: "InvestiGut", githubLink: "https://github.com/Matt-Schmitz/InvestiGUT" },
+      ]),
+    ).toEqual({ kind: "on-site" });
+  });
+
   it("names the published Tool when only its draft was returned", () => {
     expect(
       plan([

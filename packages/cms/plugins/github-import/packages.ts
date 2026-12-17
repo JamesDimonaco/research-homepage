@@ -1,4 +1,4 @@
-import { baseId, GITHUB_REPO, isReleaseCopy, type ExistingTool } from "./github";
+import { baseId, GITHUB_REPO, isReleaseCopy, repoKey, type ExistingTool } from "./github";
 
 export type Packages = { pypiPackage?: string; biocondaPackage?: string };
 
@@ -77,7 +77,8 @@ export function biocondaPackageFor(
   if (!owner || !isBiocondaName(recipeName)) return undefined;
   const maintainers = metaYaml.match(/^\s*recipe-maintainers:\s*\n((?:\s*-\s*\S+[ \t]*\n?)+)/m)?.[1] ?? "";
   const maintained = [...maintainers.matchAll(/-\s*(\S+)/g)].some(
-    ([, name]) => name?.toLowerCase() === owner,
+    // YAML may quote the name.
+    ([, name]) => name?.replace(/^["']|["']$/g, "").toLowerCase() === owner,
   );
   const links = [...metaYaml.matchAll(/^\s*(?:home|dev_url|doc_url|url):\s*["']?([^\s"']+)/gm)];
   return maintained && links.some(([, link]) => link && ownerOf(link) === owner)
@@ -92,11 +93,8 @@ export function biocondaPackageFor(
 export function declaredNames(file: string, text: string): string[] {
   const names: string[] = [];
   if (file === "setup.py") {
-    // The first name in the setup() call, so an Extension's is skipped. Only a
-    // quoted value: name=NAME is a variable.
-    const call = text.slice(Math.max(0, text.search(/\bsetup\s*\(/)));
-    const name = call.match(/\bname\s*=\s*["']([^"']+)["']/)?.[1];
-    if (name && /\bsetup\s*\(/.test(text)) names.push(name);
+    const name = setupName(text);
+    if (name) names.push(name);
   } else {
     let section = "";
     for (const raw of text.split("\n")) {
@@ -111,6 +109,35 @@ export function declaredNames(file: string, text: string): string[] {
     }
   }
   return names.filter(isPypiName);
+}
+
+/**
+ * The quoted `name=` argument at the top level of the setup() call, so an
+ * Extension's name inside it is skipped. name=NAME is a variable, so it is not
+ * read.
+ */
+function setupName(text: string): string | undefined {
+  const start = text.search(/\bsetup\s*\(/);
+  if (start < 0) return undefined;
+  let depth = 0;
+  let quote = "";
+  for (let i = text.indexOf("(", start); i < text.length; i++) {
+    const c = text[i] ?? "";
+    if (quote) {
+      if (c === quote && text[i - 1] !== "\\") quote = "";
+    } else if (c === '"' || c === "'") {
+      quote = c;
+    } else if ("([{".includes(c)) {
+      depth += 1;
+    } else if (")]}".includes(c)) {
+      depth -= 1;
+      if (depth === 0) return undefined;
+    } else if (depth === 1 && /[\s(,]/.test(text[i - 1] ?? "")) {
+      const name = text.slice(i).match(/^name\s*=\s*["']([^"']+)["']/)?.[1];
+      if (name) return name;
+    }
+  }
+  return undefined;
 }
 
 /** Case-insensitive, first spelling wins. */
@@ -213,11 +240,21 @@ export function fetchAllPackages(
 
 /**
  * The names found that no copy of the Tool has yet. Never replaces one.
- * Nothing for a Tool that exists only in a Content Release.
+ * Nothing unless a published or draft copy, which the import writes to,
+ * still links to the repo the names were checked against.
  */
-export function packagesToAdd(found: Packages, tools: ExistingTool[], toolId: string): Packages {
+export function packagesToAdd(
+  found: Packages,
+  tools: ExistingTool[],
+  toolId: string,
+  githubLink: string,
+): Packages {
   const copies = tools.filter((t) => baseId(t._id) === toolId);
-  if (copies.every((t) => isReleaseCopy(t._id))) return {};
+  const key = repoKey(githubLink);
+  const linked = copies.some(
+    (t) => !isReleaseCopy(t._id) && t.githubLink && repoKey(t.githubLink) === key,
+  );
+  if (!linked) return {};
   return {
     ...(found.pypiPackage && !copies.some((t) => t.pypiPackage)
       ? { pypiPackage: found.pypiPackage }

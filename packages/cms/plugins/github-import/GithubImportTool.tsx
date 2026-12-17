@@ -123,7 +123,7 @@ export function GithubImportTool() {
       const planned: Record<number, Packages> = {};
       flagged.forEach((r, i) => {
         const found = lookups[i]?.packages ?? {};
-        planned[r.id] = r.toolId ? packagesToAdd(found, tools, r.toolId) : found;
+        planned[r.id] = r.toolId ? packagesToAdd(found, tools, r.toolId, r.html_url) : found;
       });
 
       // Pre-select everything that would change. Forks start unticked

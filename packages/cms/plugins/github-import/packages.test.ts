@@ -178,6 +178,12 @@ describe("biocondaPackageFor", () => {
     expect(biocondaPackageFor("orforise", other, REPO)).toBeUndefined();
   });
 
+  it("reads a quoted maintainer", () => {
+    expect(biocondaPackageFor("orforise", recipe.replace("    - NickJD", "    - 'NickJD'"), REPO)).toBe(
+      "orforise",
+    );
+  });
+
   it("finds the owner among several maintainers, in any case", () => {
     const several = recipe.replace("    - NickJD", "    - someone\n    - nickjd");
     expect(biocondaPackageFor("orforise", several, REPO)).toBe("orforise");
@@ -224,6 +230,12 @@ describe("declaredNames", () => {
   it("reads only the name in setup.py's setup() call", () => {
     const text = 'ext = Extension(name="pkg.fast")\nsetup(\n    name="ORForise",\n    ext_modules=[Extension(name="pkg.slow")],\n)\n';
     expect(declaredNames("setup.py", text)).toEqual(["ORForise"]);
+  });
+
+  it("reads setup()'s own name when a nested call comes first", () => {
+    const text =
+      'setup(ext_modules=[Extension(name="helper.native", sources=["x.c"])], name="real-tool")\n';
+    expect(declaredNames("setup.py", text)).toEqual(["real-tool"]);
   });
 
   // Only the package's own name is sent to PyPI, never an author or an index.
@@ -422,38 +434,51 @@ describe("fetchAllPackages", () => {
 
 describe("packagesToAdd", () => {
   const found = { pypiPackage: "ORForise", biocondaPackage: "orforise" };
+  const link = REPO;
 
   it("adds both to a Tool that has neither", () => {
-    expect(packagesToAdd(found, [{ _id: "tool-1" }], "tool-1")).toEqual(found);
+    expect(packagesToAdd(found, [{ _id: "tool-1", githubLink: link }], "tool-1", link)).toEqual(found);
   });
 
   it("treats null fields as unset", () => {
-    const tool = { _id: "tool-1", pypiPackage: null, biocondaPackage: null };
-    expect(packagesToAdd(found, [tool], "tool-1")).toEqual(found);
+    const tool = { _id: "tool-1", githubLink: link, pypiPackage: null, biocondaPackage: null };
+    expect(packagesToAdd(found, [tool], "tool-1", link)).toEqual(found);
   });
 
   it("never replaces a name on the published Tool", () => {
-    const tool = { _id: "tool-1", pypiPackage: "Other" };
-    expect(packagesToAdd(found, [tool], "tool-1")).toEqual({ biocondaPackage: "orforise" });
+    const tool = { _id: "tool-1", githubLink: link, pypiPackage: "Other" };
+    expect(packagesToAdd(found, [tool], "tool-1", link)).toEqual({ biocondaPackage: "orforise" });
   });
 
   it("never replaces a name on the draft", () => {
-    const tools = [{ _id: "tool-1" }, { _id: "drafts.tool-1", biocondaPackage: "other" }];
-    expect(packagesToAdd(found, tools, "tool-1")).toEqual({ pypiPackage: "ORForise" });
+    const tools = [{ _id: "tool-1", githubLink: link }, { _id: "drafts.tool-1", biocondaPackage: "other" }];
+    expect(packagesToAdd(found, tools, "tool-1", link)).toEqual({ pypiPackage: "ORForise" });
   });
 
   // The import only ever writes the draft, which needs a published or draft copy.
   it("adds nothing to a Tool that exists only in a Content Release", () => {
-    expect(packagesToAdd(found, [{ _id: "versions.rABC.tool-1" }], "tool-1")).toEqual({});
+    expect(packagesToAdd(found, [{ _id: "versions.rABC.tool-1", githubLink: link }], "tool-1", link)).toEqual({});
   });
 
   it("never replaces a name a release copy holds", () => {
-    const tools = [{ _id: "tool-1" }, { _id: "versions.rABC.tool-1", pypiPackage: "Other" }];
-    expect(packagesToAdd(found, tools, "tool-1")).toEqual({ biocondaPackage: "orforise" });
+    const tools = [{ _id: "tool-1", githubLink: link }, { _id: "versions.rABC.tool-1", pypiPackage: "Other" }];
+    expect(packagesToAdd(found, tools, "tool-1", link)).toEqual({ biocondaPackage: "orforise" });
+  });
+
+  // An earlier import keeps its id after its link is edited to another repo.
+  // This repo's packages must not land on that other repo's Tool.
+  it("adds nothing when no writable copy links to the repo", () => {
+    const tools = [{ _id: "github-101", githubLink: "https://github.com/NickJD/Other" }];
+    expect(packagesToAdd(found, tools, "github-101", link)).toEqual({});
+  });
+
+  it("reads the link from the draft when the published Tool has none", () => {
+    const tools = [{ _id: "tool-1" }, { _id: "drafts.tool-1", githubLink: `${link}/tree/main` }];
+    expect(packagesToAdd(found, tools, "tool-1", link)).toEqual(found);
   });
 
   it("ignores other Tools", () => {
-    const tools = [{ _id: "tool-1" }, { _id: "tool-2", pypiPackage: "Other" }];
-    expect(packagesToAdd(found, tools, "tool-1")).toEqual(found);
+    const tools = [{ _id: "tool-1", githubLink: link }, { _id: "tool-2", pypiPackage: "Other" }];
+    expect(packagesToAdd(found, tools, "tool-1", link)).toEqual(found);
   });
 });

@@ -99,9 +99,11 @@ export function planSoftware(
     if (onSite) return { ...s, plan: { kind: "on-site" } };
 
     const key = s.githubLink && repoKey(s.githubLink);
-    const match = key
-      ? tools.find((t) => t.githubLink && repoKey(t.githubLink) === key)
-      : undefined;
+    const links = (t: ExistingTool) => !!t.githubLink && repoKey(t.githubLink) === key;
+    // The DOI goes on the regular draft, so only a published or draft copy can
+    // be the match. A release copy alone means the repo is on the site.
+    const match = key ? tools.find((t) => !isReleaseCopy(t._id) && links(t)) : undefined;
+    if (key && !match && tools.some(links)) return { ...s, plan: { kind: "on-site" } };
     if (!match) {
       const sameRepoAs = key ? planned.get(key) : undefined;
       if (sameRepoAs) return { ...s, plan: { kind: "new", sameRepoAs } };
@@ -116,7 +118,7 @@ export function planSoftware(
     claimed.add(toolId);
     return {
       ...s,
-      plan: hasDoi || copies.every((t) => isReleaseCopy(t._id))
+      plan: hasDoi
         ? { kind: "on-site" }
         : { kind: "add-doi", toolId, toolName: match.name || s.name },
     };

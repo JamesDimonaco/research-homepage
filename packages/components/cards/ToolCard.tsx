@@ -79,9 +79,13 @@ export default function ToolCard({ tool }: { tool: Tool }) {
               )}
             </p>
             {pypi && <InstallCommand command={`pip install ${pypi}`} />}
-            {/* conda-forge first, as Bioconda's own setup guide orders the channels. */}
+            {/* conda-forge first for dependencies, as Bioconda's setup guide orders the
+                channels. "bioconda::" pins the package itself to the recipe that was
+                checked, so a namesake on conda-forge is never installed. */}
             {bioconda && (
-              <InstallCommand command={`conda install -c conda-forge -c bioconda ${bioconda}`} />
+              <InstallCommand
+                command={`conda install -c conda-forge -c bioconda bioconda::${bioconda}`}
+              />
             )}
           </div>
         )}
