@@ -1,3 +1,5 @@
+import type { Packages } from "./packages";
+
 export type GithubRepo = {
   id: number;
   name: string;
@@ -6,9 +8,18 @@ export type GithubRepo = {
   fork: boolean;
 };
 
-export type RepoRow = GithubRepo & { alreadyExists: boolean };
+/** Sanity returns unset fields as null. */
+export type ExistingTool = {
+  _id: string;
+  githubLink?: string | null;
+  pypiPackage?: string | null;
+  biocondaPackage?: string | null;
+};
 
-export type ToolDraft = {
+/** `toolId` is the base id of the Tool already on the site for this repo. */
+export type RepoRow = GithubRepo & { toolId?: string };
+
+export type ToolDraft = Packages & {
   _id: string;
   _type: "tool";
   name: string;
@@ -17,6 +28,8 @@ export type ToolDraft = {
 };
 
 const PAGE_SIZE = 100;
+
+export const GITHUB_REPO = /^https?:\/\/(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[/?#].*)?$/i;
 
 /** Accepts `NickJD`, `@NickJD` or a github.com URL. Null when it is none of those. */
 export function parseGithubUsername(input: string): string | null {
@@ -39,25 +52,33 @@ export function normaliseGithubLink(link: string): string {
     .replace(/\.git$/, "");
 }
 
+/** "owner/repo" for any link into a GitHub repo, so subpaths still match. */
+export function repoKey(link: string): string {
+  const match = link.trim().match(GITHUB_REPO);
+  return match ? `${match[1]}/${match[2]}`.toLowerCase() : normaliseGithubLink(link);
+}
+
 /** The repo id outlives a rename, so the document id is built from it. */
 export const toolDocumentId = (repo: GithubRepo) => `github-${repo.id}`;
+
+/** The published id behind a draft or a Content Release copy. */
+export const baseId = (id: string) => id.replace(/^(?:drafts|versions\.[^.]+)\./, "");
+
+/** The import writes drafts only, which needs a published or draft copy. */
+export const isReleaseCopy = (id: string) => id.startsWith("versions.");
 
 /**
  * A repo is on the site when a Tool has its link, or when an earlier import of
  * it exists (draft or published) under its document id.
  */
-export function flagExisting(
-  repos: GithubRepo[],
-  existingLinks: string[],
-  existingIds: string[],
-): RepoRow[] {
-  const links = new Set(existingLinks.map(normaliseGithubLink));
-  const ids = new Set(existingIds.map((id) => id.replace(/^drafts\./, "")));
-  return repos.map((r) => ({
-    ...r,
-    alreadyExists:
-      links.has(normaliseGithubLink(r.html_url)) || ids.has(toolDocumentId(r)),
-  }));
+export function flagExisting(repos: GithubRepo[], tools: ExistingTool[]): RepoRow[] {
+  return repos.map((r) => {
+    const key = repoKey(r.html_url);
+    const tool =
+      tools.find((t) => baseId(t._id) === toolDocumentId(r)) ??
+      tools.find((t) => t.githubLink && repoKey(t.githubLink) === key);
+    return tool ? { ...r, toolId: baseId(tool._id) } : { ...r };
+  });
 }
 
 export function visibleRepos<T extends GithubRepo>(
@@ -67,7 +88,11 @@ export function visibleRepos<T extends GithubRepo>(
   return showForks ? repos : repos.filter((r) => !r.fork);
 }
 
-export function repoToTool(repo: GithubRepo, typedDescription: string): ToolDraft {
+export function repoToTool(
+  repo: GithubRepo,
+  typedDescription: string,
+  packages: Packages,
+): ToolDraft {
   const description = repo.description?.trim() || typedDescription.trim();
   return {
     _id: `drafts.${toolDocumentId(repo)}`,
@@ -75,6 +100,7 @@ export function repoToTool(repo: GithubRepo, typedDescription: string): ToolDraf
     name: repo.name,
     ...(description ? { description } : {}),
     githubLink: repo.html_url,
+    ...packages,
   };
 }
 

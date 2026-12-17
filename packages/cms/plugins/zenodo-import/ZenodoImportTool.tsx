@@ -28,13 +28,12 @@ import {
   toDatasetDocument,
   type ZenodoDataset,
 } from "./zenodo";
+import { fillToolDraft } from "../tool-draft";
 import {
-  draftCopy,
   mapSoftware,
   planSoftware,
   softwareToTool,
   type ExistingTool,
-  type StoredDocument,
   type ZenodoSoftware,
 } from "./software";
 
@@ -113,7 +112,7 @@ export function ZenodoImportTool() {
         return;
       }
 
-      // "raw" so drafts count as on the site too.
+      // "raw" so drafts count as on the site too, and release copies of Tools.
       const ids = split.datasets.map((d) => d.documentId);
       const [existingDois, existingIds, tools] = await Promise.all([
         client.fetch<string[]>(
@@ -185,20 +184,7 @@ export function ZenodoImportTool() {
           await client.createIfNotExists(softwareToTool(s));
           done.tools += 1;
         } else if (s.plan.kind === "add-doi") {
-          const { toolId } = s.plan;
-          const draftId = `drafts.${toolId}`;
-          const published = await client.fetch<StoredDocument | null>(
-            `*[_id == $id][0]`,
-            { id: toolId },
-            { perspective: "raw" },
-          );
-          // The DOI goes on a draft, so the live Tool only changes when the
-          // researcher publishes. An existing draft keeps its other edits.
-          const tx = client.transaction();
-          if (published) tx.createIfNotExists(draftCopy(published));
-          await tx
-            .patch(draftId, (p) => p.setIfMissing({ doi: s.doi }))
-            .commit();
+          await fillToolDraft(client, s.plan.toolId, { doi: s.doi });
           done.dois += 1;
         }
       }
@@ -385,6 +371,11 @@ export function ZenodoImportTool() {
                       {s.plan.kind === "new" && (
                         <Badge tone="primary" fontSize={0}>
                           new Tool
+                        </Badge>
+                      )}
+                      {s.plan.kind === "new" && s.plan.sameRepoAs && (
+                        <Badge tone="caution" fontSize={0}>
+                          same repo as {s.plan.sameRepoAs}: pick one
                         </Badge>
                       )}
                       {s.plan.kind === "add-doi" && (

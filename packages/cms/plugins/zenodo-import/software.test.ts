@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  draftCopy,
   githubLinkFromRecord,
   mapSoftware,
   planSoftware,
@@ -84,6 +83,18 @@ describe("mapSoftware", () => {
     });
   });
 
+  // Zenodo's GitHub integration titles a release "owner/repo: tag".
+  it("names a GitHub release record after its repo", () => {
+    const release = { ...investigut, metadata: { ...investigut.metadata, title: "Matt-Schmitz/InvestiGUT: v1.1.3" } };
+    expect(mapSoftware(release)?.name).toBe("InvestiGUT");
+  });
+
+  it("keeps a title with a colon that is not a release title", () => {
+    const title = "Analysis code for: Milk permeate supplementation";
+    const record = { ...investigut, metadata: { ...investigut.metadata, title } };
+    expect(mapSoftware(record)?.name).toBe(title);
+  });
+
   it("falls back to the version DOI when there is no concept DOI", () => {
     const mapped = mapSoftware({ ...investigut, conceptdoi: undefined });
     expect(mapped?.doi).toBe("10.5281/zenodo.17045289");
@@ -138,6 +149,36 @@ describe("planSoftware", () => {
       [{ _id: "tool-1", name: "InvestiGut", githubLink: "https://github.com/Matt-Schmitz/InvestiGUT" }],
     );
     expect(planned.map((s) => s.plan.kind)).toEqual(["add-doi", "on-site"]);
+  });
+
+  // Either record may be the one to keep, so both stay selectable, and the
+  // later one warns that it would make a second Tool for the repo.
+  it("flags a second record for a repo that already has a new Tool planned", () => {
+    const other = { ...investigut, id: 99, conceptrecid: "98", conceptdoi: "10.5281/zenodo.98" };
+    const planned = planSoftware([mapSoftware(investigut)!, mapSoftware(other)!], []);
+    expect(planned.map((s) => s.plan)).toEqual([
+      { kind: "new" },
+      { kind: "new", sameRepoAs: "InvestiGut" },
+    ]);
+  });
+
+  // The DOI only ever goes on the draft, which needs a published or draft copy.
+  it("adds nothing to a Tool that exists only in a Content Release", () => {
+    expect(
+      plan([
+        { _id: "versions.rABC.tool-1", name: "InvestiGut", githubLink: "https://github.com/Matt-Schmitz/InvestiGUT" },
+      ]),
+    ).toEqual({ kind: "on-site" });
+  });
+
+  // The DOI goes on the regular draft, so that copy must be the repo's Tool.
+  it("adds nothing when only a release copy links to the repo", () => {
+    expect(
+      plan([
+        { _id: "tool-1", name: "Other", githubLink: "https://github.com/NickJD/Other" },
+        { _id: "versions.rABC.tool-1", name: "InvestiGut", githubLink: "https://github.com/Matt-Schmitz/InvestiGUT" },
+      ]),
+    ).toEqual({ kind: "on-site" });
   });
 
   it("names the published Tool when only its draft was returned", () => {
@@ -195,27 +236,6 @@ describe("softwareToTool", () => {
       _type: "tool",
       name: "Bare",
       doi: "10.5281/zenodo.7",
-    });
-  });
-});
-
-describe("draftCopy", () => {
-  it("copies a published Tool into its draft id, without system fields", () => {
-    expect(
-      draftCopy({
-        _id: "tool-1",
-        _type: "tool",
-        _rev: "abc",
-        _createdAt: "2024-01-01T00:00:00Z",
-        _updatedAt: "2024-01-02T00:00:00Z",
-        name: "ORForise",
-        githubLink: "https://github.com/NickJD/ORForise",
-      }),
-    ).toEqual({
-      _id: "drafts.tool-1",
-      _type: "tool",
-      name: "ORForise",
-      githubLink: "https://github.com/NickJD/ORForise",
     });
   });
 });

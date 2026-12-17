@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  baseId,
   fetchUserRepos,
   flagExisting,
   normaliseGithubLink,
@@ -67,34 +68,53 @@ describe("normaliseGithubLink", () => {
 });
 
 describe("flagExisting", () => {
-  it("flags a repo whose link is on a Tool in another spelling", () => {
+  it("finds the Tool whose link is the repo in another spelling", () => {
     const rows = flagExisting(
       [repo(), repo({ id: 102, html_url: "https://github.com/NickJD/PyORFs" })],
-      ["http://www.github.com/nickjd/storf-reporter.git/"],
-      [],
+      [{ _id: "tool-a", githubLink: "http://www.github.com/nickjd/storf-reporter.git/" }],
     );
-    expect(rows.map((r) => r.alreadyExists)).toEqual([true, false]);
+    expect(rows.map((r) => r.toolId)).toEqual(["tool-a", undefined]);
   });
 
-  it("flags nothing when no Tool has a link", () => {
-    expect(flagExisting([repo()], [], [])[0]?.alreadyExists).toBe(false);
+  it("finds the Tool whose link points inside the repo", () => {
+    const tool = { _id: "tool-a", githubLink: "https://github.com/NickJD/StORF-Reporter/tree/main" };
+    expect(flagExisting([repo()], [tool])[0]?.toolId).toBe("tool-a");
+  });
+
+  // Otherwise the import would offer a second Tool for the same repo.
+  it("finds a Tool that exists only in a Content Release", () => {
+    expect(flagExisting([repo()], [{ _id: "versions.rABC.github-101" }])[0]?.toolId).toBe(
+      "github-101",
+    );
+  });
+
+  it("finds nothing when no Tool has a link", () => {
+    expect(flagExisting([repo()], [{ _id: "tool-a", githubLink: null }])[0]?.toolId).toBeUndefined();
   });
 
   // A renamed repo keeps its id but changes its link. Without this, a second
   // import would put a bare draft on top of the published Tool.
-  it("flags a renamed repo whose earlier import is published", () => {
+  it("finds a renamed repo whose earlier import is published", () => {
     const renamed = repo({ html_url: "https://github.com/NickJD/NewName" });
-    expect(
-      flagExisting([renamed], [repo().html_url], ["github-101"])[0]
-        ?.alreadyExists,
-    ).toBe(true);
+    expect(flagExisting([renamed], [{ _id: "github-101" }])[0]?.toolId).toBe("github-101");
   });
 
-  it("flags a renamed repo whose earlier import is still a draft", () => {
+  // Package names are patched onto this id, so it must never carry "drafts.".
+  it("gives the base id of an earlier import that is still a draft", () => {
     const renamed = repo({ html_url: "https://github.com/NickJD/NewName" });
-    expect(
-      flagExisting([renamed], [], ["drafts.github-101"])[0]?.alreadyExists,
-    ).toBe(true);
+    expect(flagExisting([renamed], [{ _id: "drafts.github-101" }])[0]?.toolId).toBe(
+      "github-101",
+    );
+  });
+});
+
+describe("baseId", () => {
+  it.each([
+    ["tool-1", "tool-1"],
+    ["drafts.tool-1", "tool-1"],
+    ["versions.rABC.tool-1", "tool-1"],
+  ])("reads %s as %s", (id, base) => {
+    expect(baseId(id)).toBe(base);
   });
 });
 
@@ -112,7 +132,7 @@ describe("visibleRepos", () => {
 
 describe("repoToTool", () => {
   it("maps a repo to a draft tool with a stable id", () => {
-    expect(repoToTool(repo(), "")).toEqual({
+    expect(repoToTool(repo(), "", {})).toEqual({
       _id: "drafts.github-101",
       _type: "tool",
       name: "StORF-Reporter",
@@ -122,15 +142,20 @@ describe("repoToTool", () => {
   });
 
   it("omits description when the repo has none and none was typed", () => {
-    expect(repoToTool(repo({ description: null }), "  ")).not.toHaveProperty(
+    expect(repoToTool(repo({ description: null }), "  ", {})).not.toHaveProperty(
       "description",
     );
   });
 
   it("uses the typed description when the repo has none", () => {
     expect(
-      repoToTool(repo({ description: null }), " Gene finder ").description,
+      repoToTool(repo({ description: null }), " Gene finder ", {}).description,
     ).toBe("Gene finder");
+  });
+
+  it("adds the package names it is given", () => {
+    const packages = { pypiPackage: "StORF-Reporter", biocondaPackage: "storf-reporter" };
+    expect(repoToTool(repo(), "", packages)).toMatchObject(packages);
   });
 });
 

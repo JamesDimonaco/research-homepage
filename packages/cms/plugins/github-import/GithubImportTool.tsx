@@ -22,19 +22,30 @@ import {
   SearchIcon,
   WarningOutlineIcon,
 } from "@sanity/icons";
+import { fillToolDraft } from "../tool-draft";
 import {
   fetchUserRepos,
   flagExisting,
   parseGithubUsername,
   repoToTool,
-  toolDocumentId,
   visibleRepos,
+  type ExistingTool,
   type RepoRow,
 } from "./github";
+import { fetchAllPackages, packagesToAdd, type Packages } from "./packages";
 
 const API_VERSION = "2024-06-10";
 
 type Phase = "idle" | "fetching" | "review" | "importing" | "done";
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function packageLabels(p: Packages = {}): string[] {
+  return [
+    ...(p.pypiPackage ? [`PyPI: ${p.pypiPackage}`] : []),
+    ...(p.biocondaPackage ? [`Bioconda: ${p.biocondaPackage}`] : []),
+  ];
+}
 
 export function GithubImportTool() {
   const client = useClient({ apiVersion: API_VERSION });
@@ -46,18 +57,28 @@ export function GithubImportTool() {
   const [showForks, setShowForks] = useState(false);
   const [selected, setSelected] = useState<Record<number, boolean>>({});
   const [descriptions, setDescriptions] = useState<Record<number, string>>({});
-  const [importedCount, setImportedCount] = useState(0);
+  // Package names each repo would add: all found for a new Tool, only the
+  // missing ones for a Tool already on the site.
+  const [additions, setAdditions] = useState<Record<number, Packages>>({});
+  const [lookupFailures, setLookupFailures] = useState(0);
+  const [imported, setImported] = useState({ tools: 0, packages: 0 });
+
+  // A repo already on the site can still be picked to add package names.
+  const selectable = useCallback(
+    (r: RepoRow) => !r.toolId || packageLabels(additions[r.id]).length > 0,
+    [additions],
+  );
 
   // Everything below works on the visible rows only, so a fork that is hidden
   // can never be imported unseen.
   const visible = useMemo(() => visibleRepos(rows, showForks), [rows, showForks]);
   const selectableCount = useMemo(
-    () => visible.filter((r) => !r.alreadyExists).length,
-    [visible],
+    () => visible.filter(selectable).length,
+    [visible, selectable],
   );
   const toImport = useMemo(
-    () => visible.filter((r) => selected[r.id] && !r.alreadyExists),
-    [visible, selected],
+    () => visible.filter((r) => selected[r.id] && selectable(r)),
+    [visible, selected, selectable],
   );
   const selectedCount = toImport.length;
   const hiddenForkCount = rows.length - visibleRepos(rows, false).length;
@@ -76,7 +97,9 @@ export function GithubImportTool() {
     setRows([]);
     setSelected({});
     setDescriptions({});
-    setImportedCount(0);
+    setAdditions({});
+    setLookupFailures(0);
+    setImported({ tools: 0, packages: 0 });
 
     try {
       const repos = await fetchUserRepos(username);
@@ -86,27 +109,33 @@ export function GithubImportTool() {
         return;
       }
 
-      // "raw" so drafts count as on the site too.
-      const ids = repos.map(toolDocumentId);
-      const [existingLinks, existingIds] = await Promise.all([
-        client.fetch<string[]>(
-          `*[_type == "tool" && defined(githubLink)].githubLink`,
+      // "raw" so drafts and Content Release copies count as on the site too.
+      const [tools, lookups] = await Promise.all([
+        client.fetch<ExistingTool[]>(
+          `*[_type == "tool"]{_id, githubLink, pypiPackage, biocondaPackage}`,
           {},
           { perspective: "raw" },
         ),
-        client.fetch<string[]>(
-          `*[_id in $ids]._id`,
-          { ids: ids.flatMap((id) => [id, `drafts.${id}`]) },
-          { perspective: "raw" },
-        ),
+        fetchAllPackages(repos),
       ]);
-      const flagged = flagExisting(repos, existingLinks, existingIds);
+      const flagged = flagExisting(repos, tools);
 
-      // Pre-select new repos. Forks start unticked because they start hidden.
+      const planned: Record<number, Packages> = {};
+      flagged.forEach((r, i) => {
+        const found = lookups[i]?.packages ?? {};
+        planned[r.id] = r.toolId ? packagesToAdd(found, tools, r.toolId, r.html_url) : found;
+      });
+
+      // Pre-select everything that would change. Forks start unticked
+      // because they start hidden.
       const preselect: Record<number, boolean> = {};
-      for (const r of flagged) preselect[r.id] = !r.alreadyExists && !r.fork;
+      for (const r of flagged) {
+        preselect[r.id] = !r.fork && (!r.toolId || packageLabels(planned[r.id]).length > 0);
+      }
 
       setRows(flagged);
+      setAdditions(planned);
+      setLookupFailures(lookups.filter((l) => l.failed).length);
       setSelected(preselect);
       setPhase("review");
     } catch (err) {
@@ -122,10 +151,10 @@ export function GithubImportTool() {
   const setAll = useCallback(
     (value: boolean) => {
       const next: Record<number, boolean> = {};
-      for (const r of visible) next[r.id] = value && !r.alreadyExists;
+      for (const r of visible) next[r.id] = value && selectable(r);
       setSelected(next);
     },
-    [visible],
+    [visible, selectable],
   );
 
   const handleImport = useCallback(async () => {
@@ -133,26 +162,37 @@ export function GithubImportTool() {
 
     setPhase("importing");
     setError(null);
-    let created = 0;
+    const done = { tools: 0, packages: 0 };
 
     try {
       for (const r of toImport) {
-        // `drafts.` id → an unpublished draft. createIfNotExists leaves a
-        // draft from an earlier run untouched.
-        await client.createIfNotExists(repoToTool(r, descriptions[r.id] ?? ""));
-        created += 1;
+        const packages = additions[r.id] ?? {};
+        if (r.toolId) {
+          await fillToolDraft(client, r.toolId, packages);
+          done.packages += 1;
+        } else {
+          // `drafts.` id → an unpublished draft. createIfNotExists leaves a
+          // draft from an earlier run untouched.
+          await client.createIfNotExists(
+            repoToTool(r, descriptions[r.id] ?? "", packages),
+          );
+          done.tools += 1;
+        }
       }
-      setImportedCount(created);
+      setImported(done);
       setPhase("done");
     } catch (err) {
       setError(
-        `Imported ${created} before an error: ${
+        `Saved ${plural(done.tools, "new Tool")} and updated ${plural(
+          done.packages,
+          "Tool",
+        )} before an error: ${
           err instanceof Error ? err.message : "unknown"
         }. Safe to retry — duplicates are skipped.`,
       );
       setPhase("review");
     }
-  }, [toImport, descriptions, client]);
+  }, [toImport, descriptions, additions, client]);
 
   const reviewing = phase === "review" || phase === "importing";
   const busy = phase === "fetching" || phase === "importing";
@@ -176,6 +216,15 @@ export function GithubImportTool() {
                 <strong>Import</strong>. Each becomes a <strong>draft</strong>{" "}
                 Tool for you to review before publishing. Repositories already
                 on the site are skipped.
+              </Text>
+              <Text size={1} muted>
+                Package names from PyPI and Bioconda are added too, so each
+                Tool card shows how to install it. A PyPI package counts when
+                the repository names it and a PyPI account with the same name
+                as the GitHub account owns it. A Bioconda recipe counts when
+                that GitHub account maintains it. Tools already on the site get
+                the names they are missing, as a draft. Add any other package
+                name on the Tool by hand.
               </Text>
             </Stack>
 
@@ -218,14 +267,24 @@ export function GithubImportTool() {
                   </Text>
                   <Stack space={2}>
                     <Text size={2} weight="semibold">
-                      Imported {importedCount} tool
-                      {importedCount === 1 ? "" : "s"} as drafts.
+                      Saved as drafts: {plural(imported.tools, "new Tool")},
+                      package names added to {plural(imported.packages, "Tool")}.
                     </Text>
                     <Text size={1} muted>
                       Open the Tools list to review and publish them.
                     </Text>
                   </Stack>
                 </Flex>
+              </Card>
+            )}
+
+            {reviewing && lookupFailures > 0 && (
+              <Card padding={3} radius={2} tone="caution" shadow={1}>
+                <Text size={1}>
+                  Could not check PyPI and Bioconda for{" "}
+                  {plural(lookupFailures, "repository")}. You can add package
+                  names on the Tool by hand.
+                </Text>
               </Card>
             )}
 
@@ -264,68 +323,77 @@ export function GithubImportTool() {
                 </Flex>
 
                 <Stack space={2}>
-                  {visible.map((r) => (
-                    <Card
-                      key={r.id}
-                      padding={3}
-                      radius={2}
-                      shadow={1}
-                      tone={r.alreadyExists ? "transparent" : "default"}
-                    >
-                      <Flex gap={3} align="flex-start">
-                        <Box paddingTop={1}>
-                          <Checkbox
-                            checked={!!selected[r.id] && !r.alreadyExists}
-                            disabled={r.alreadyExists || phase === "importing"}
-                            onChange={() => toggle(r.id)}
-                          />
-                        </Box>
-                        <Stack space={2} flex={1}>
-                          <Text size={1} weight="semibold">
-                            {r.name}
-                          </Text>
-                          {(r.fork || r.alreadyExists) && (
-                            <Inline space={2}>
-                              {r.fork && (
-                                <Badge tone="caution" fontSize={0}>
-                                  fork
-                                </Badge>
-                              )}
-                              {r.alreadyExists && (
-                                <Badge tone="default" fontSize={0}>
-                                  already on site
-                                </Badge>
-                              )}
-                            </Inline>
-                          )}
-                          {r.description ? (
-                            <Text size={1} muted>
-                              {r.description}
+                  {visible.map((r) => {
+                    const canPick = selectable(r);
+                    const labels = packageLabels(additions[r.id]);
+                    return (
+                      <Card
+                        key={r.id}
+                        padding={3}
+                        radius={2}
+                        shadow={1}
+                        tone={canPick ? "default" : "transparent"}
+                      >
+                        <Flex gap={3} align="flex-start">
+                          <Box paddingTop={1}>
+                            <Checkbox
+                              checked={!!selected[r.id] && canPick}
+                              disabled={!canPick || phase === "importing"}
+                              onChange={() => toggle(r.id)}
+                            />
+                          </Box>
+                          <Stack space={2} flex={1}>
+                            <Text size={1} weight="semibold">
+                              {r.name}
                             </Text>
-                          ) : (
-                            !r.alreadyExists && (
-                              <TextInput
-                                fontSize={1}
-                                placeholder="No description on GitHub. Add one (optional)."
-                                value={descriptions[r.id] ?? ""}
-                                onChange={(e) => {
-                                  const value = e.currentTarget.value;
-                                  setDescriptions((d) => ({
-                                    ...d,
-                                    [r.id]: value,
-                                  }));
-                                }}
-                                disabled={phase === "importing"}
-                              />
-                            )
-                          )}
-                          <Text size={0} muted>
-                            {r.html_url}
-                          </Text>
-                        </Stack>
-                      </Flex>
-                    </Card>
-                  ))}
+                            {(r.fork || r.toolId || labels.length > 0) && (
+                              <Inline space={2}>
+                                {r.fork && (
+                                  <Badge tone="caution" fontSize={0}>
+                                    fork
+                                  </Badge>
+                                )}
+                                {r.toolId && (
+                                  <Badge tone="default" fontSize={0}>
+                                    already on site
+                                  </Badge>
+                                )}
+                                {labels.map((label) => (
+                                  <Badge key={label} tone="positive" fontSize={0}>
+                                    {r.toolId ? `add ${label}` : label}
+                                  </Badge>
+                                ))}
+                              </Inline>
+                            )}
+                            {r.description ? (
+                              <Text size={1} muted>
+                                {r.description}
+                              </Text>
+                            ) : (
+                              !r.toolId && (
+                                <TextInput
+                                  fontSize={1}
+                                  placeholder="No description on GitHub. Add one (optional)."
+                                  value={descriptions[r.id] ?? ""}
+                                  onChange={(e) => {
+                                    const value = e.currentTarget.value;
+                                    setDescriptions((d) => ({
+                                      ...d,
+                                      [r.id]: value,
+                                    }));
+                                  }}
+                                  disabled={phase === "importing"}
+                                />
+                              )
+                            )}
+                            <Text size={0} muted>
+                              {r.html_url}
+                            </Text>
+                          </Stack>
+                        </Flex>
+                      </Card>
+                    );
+                  })}
                 </Stack>
               </Stack>
             )}
