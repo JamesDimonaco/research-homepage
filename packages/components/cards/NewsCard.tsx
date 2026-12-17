@@ -8,9 +8,11 @@ import { formatDate, humanise } from "../format";
 interface NewsCardProps {
   news: News;
   featured?: boolean;
+  /** Use "h3" when the cards sit under a section heading. */
+  heading?: "h2" | "h3";
 }
 
-export default function NewsCard({ news, featured = false }: NewsCardProps) {
+export default function NewsCard({ news, featured = false, heading: Heading = "h2" }: NewsCardProps) {
   const imageUrl = news.image ? getUrlForImage()(news.image) : null;
   const related = [
     news.relatedProject?.title,
@@ -31,14 +33,14 @@ export default function NewsCard({ news, featured = false }: NewsCardProps) {
           <span>{humanise(news.category)}</span>
           {news.featured && <span>Featured</span>}
         </p>
-        <h3 className={cn("leading-snug font-semibold", featured ? "text-2xl" : "text-lg")}>
+        <Heading className={cn("leading-snug font-semibold", featured ? "text-2xl" : "text-lg")}>
           <Link
             href={`/news/${news.slug.current}`}
-            className="decoration-primary decoration-2 underline-offset-4 after:absolute after:inset-0 hover:underline"
+            className="py-0.5 decoration-primary decoration-2 underline-offset-4 after:absolute after:inset-0 hover:underline"
           >
             {news.title}
           </Link>
-        </h3>
+        </Heading>
         <p className="line-clamp-3 leading-relaxed">{news.summary}</p>
         {news.tags && news.tags.length > 0 && (
           <p className="text-muted-foreground">{news.tags.join(", ")}</p>

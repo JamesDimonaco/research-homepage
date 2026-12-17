@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@research-homepage/ui";
-import { Section as SectionType } from "@research-homepage/cms";
+import { safeUrl, type Section as SectionType } from "@research-homepage/cms";
 import { RiArrowRightUpLine } from "@remixicon/react";
 import { getUrlForImage } from "../config";
 
@@ -10,9 +10,10 @@ const Section = ({
   image,
   text,
   orientation,
-  linkUrl,
+  linkUrl: rawLinkUrl,
   openInNewTab,
 }: SectionType) => {
+  const linkUrl = safeUrl(rawLinkUrl);
   const imageUrl = image ? getUrlForImage()(image) : null;
   const isExternal = linkUrl?.startsWith("http");
   const newTab = openInNewTab || isExternal;

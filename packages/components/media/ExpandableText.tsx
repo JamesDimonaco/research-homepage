@@ -25,7 +25,7 @@ export default function ExpandableText({ text, noun, className }: ExpandableText
         aria-expanded={expanded}
         aria-controls={id}
         onClick={() => setExpanded(!expanded)}
-        className="text-link mt-1 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+        className="text-link mt-1 inline-flex min-h-6 items-center text-sm text-muted-foreground hover:text-foreground"
       >
         {expanded ? `Hide ${noun}` : `Show full ${noun}`}
       </button>

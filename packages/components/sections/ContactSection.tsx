@@ -45,9 +45,10 @@ const ContactSection = ({ contactInfo }: ContactSectionProps) => {
                       href={profile.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-link"
+                      className="text-link inline-block min-w-6"
                     >
                       {profile.label}
+                      <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   </li>
                 ))}

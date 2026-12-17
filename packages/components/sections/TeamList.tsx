@@ -8,6 +8,15 @@ interface TeamListProps {
   members: TeamMember[];
 }
 
+/** "Dr Ada Okonkwo-Fitzgerald" -> "AO". Titles are skipped. */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter((part) => !/^(dr|prof|professor)\.?$/i.test(part))
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+
 function MemberGrid({ members }: TeamListProps) {
   const urlForImage = getUrlForImage();
 
@@ -21,8 +30,8 @@ function MemberGrid({ members }: TeamListProps) {
 
         return (
           <li key={member._id} className="flex gap-4">
-            <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted">
-              {photo && (
+            <div className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg border bg-muted">
+              {photo ? (
                 <Image
                   src={photo}
                   alt={member.photo?.alt || ""}
@@ -30,6 +39,10 @@ function MemberGrid({ members }: TeamListProps) {
                   sizes="5rem"
                   className="object-cover"
                 />
+              ) : (
+                <span aria-hidden="true" className="font-heading text-xl text-muted-foreground">
+                  {initials(member.name)}
+                </span>
               )}
             </div>
             <div className="min-w-0 space-y-1.5">
@@ -40,7 +53,7 @@ function MemberGrid({ members }: TeamListProps) {
                 <ul className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-sm">
                   {member.email && (
                     <li className="min-w-0">
-                      <a href={`mailto:${member.email}`} className="text-link break-all">
+                      <a href={`mailto:${member.email}`} className="text-link inline-block py-0.5 break-all">
                         {member.email}
                       </a>
                     </li>
@@ -51,9 +64,10 @@ function MemberGrid({ members }: TeamListProps) {
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-link"
+                        className="text-link inline-block py-0.5"
                       >
                         {link.title}
+                        <span className="sr-only"> (opens in a new tab)</span>
                       </a>
                     </li>
                   ))}
@@ -74,10 +88,21 @@ export default function TeamList({ members }: TeamListProps) {
 
   return (
     <div className="space-y-14">
-      {current.length > 0 && <MemberGrid members={current} />}
+      {current.length > 0 && (
+        <section aria-labelledby="current-heading">
+          {/* Shown only when there are alumni to tell apart. Always present for the heading outline. */}
+          <h2
+            id="current-heading"
+            className={alumni.length > 0 ? "mb-6 text-2xl font-semibold" : "sr-only"}
+          >
+            Current members
+          </h2>
+          <MemberGrid members={current} />
+        </section>
+      )}
       {alumni.length > 0 && (
-        <section aria-labelledby="alumni-heading">
-          <h2 id="alumni-heading" className="mb-6 border-t pt-8 text-2xl font-semibold">
+        <section aria-labelledby="alumni-heading" className="border-t pt-8">
+          <h2 id="alumni-heading" className="mb-6 text-2xl font-semibold">
             Alumni
           </h2>
           <MemberGrid members={alumni} />

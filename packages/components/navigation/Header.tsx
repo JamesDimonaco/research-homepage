@@ -57,7 +57,7 @@ const Header = ({ siteName, contentCounts }: HeaderProps) => {
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-background/90 backdrop-blur-sm">
       <div className="container mx-auto flex h-14 items-center justify-between gap-6 px-4 md:px-6 lg:px-8">
-        <Link href="/" className="font-heading text-base font-semibold tracking-tight">
+        <Link href="/" className="py-2 font-heading text-base font-semibold tracking-tight">
           {siteName}
         </Link>
 
@@ -68,7 +68,7 @@ const Header = ({ siteName, contentCounts }: HeaderProps) => {
                 key={item.href}
                 href={item.href}
                 aria-current={isCurrent(item.href) ? "page" : undefined}
-                className="text-sm text-muted-foreground underline-offset-8 transition-colors hover:text-foreground aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-primary aria-[current=page]:decoration-2"
+                className="py-2 text-sm text-muted-foreground underline-offset-8 transition-colors hover:text-foreground aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-primary aria-[current=page]:decoration-2"
               >
                 {item.label}
               </Link>

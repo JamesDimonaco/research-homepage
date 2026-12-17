@@ -8,9 +8,10 @@ export function SiteFooter() {
           href="https://research-homepage-demo.vercel.app"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-link"
+          className="text-link inline-block py-1"
         >
           Site by James Dimonaco
+          <span className="sr-only"> (opens in a new tab)</span>
         </Link>
       </div>
     </footer>

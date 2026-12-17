@@ -1,3 +1,4 @@
+import { cn } from "@research-homepage/ui";
 import type { Publication } from "@research-homepage/cms";
 import { normaliseDoi, safeUrl } from "@research-homepage/cms";
 import { getUrlForImage } from "../config";
@@ -19,8 +20,9 @@ const statusLabel = (publication: Publication) => {
 };
 
 /**
- * Publications as a reference list: year in the margin, then title, authors,
- * venue, abstract and links. CMS URLs pass through safeUrl before any href.
+ * Publications as a list of panels, each on its own surface: year and status,
+ * then title, authors, venue, abstract and links. CMS URLs pass through safeUrl
+ * before any href.
  */
 export default function PublicationList({
   publications,
@@ -29,15 +31,15 @@ export default function PublicationList({
   const urlForImage = getUrlForImage();
 
   return (
-    <ol className="divide-y border-y">
+    <ol className="space-y-4">
       {publications.map((publication) => {
         const doi = normaliseDoi(publication.doi);
         const links = [
-          { label: doi && `doi:${doi}`, href: doi && `https://doi.org/${doi}` },
+          { label: doi && `doi:${doi}`, href: doi && `https://doi.org/${doi}`, mono: true },
           { label: "PDF", href: safeUrl(publication.pdfLink) },
           { label: "Preprint", href: safeUrl(publication.preprintLink) },
           { label: "Google Scholar", href: safeUrl(publication.googleScholarLink) },
-        ].filter((l): l is { label: string; href: string } => Boolean(l.href));
+        ].filter((l): l is { label: string; href: string; mono?: boolean } => Boolean(l.href));
         const titleHref = links[0]?.href;
         const image = publication.image ? urlForImage(publication.image) : null;
         const status = statusLabel(publication);
@@ -50,17 +52,30 @@ export default function PublicationList({
         return (
           <li
             key={publication._id}
-            className="grid gap-x-8 gap-y-4 py-8 md:grid-cols-[4rem_minmax(0,1fr)_12rem] md:py-10"
+            className={cn(
+              "grid gap-x-8 gap-y-5 rounded-xl border bg-muted/50 p-5 md:p-7",
+              image && "md:grid-cols-[minmax(0,1fr)_12rem]",
+            )}
           >
-            <p className="flex gap-3 font-mono text-sm text-muted-foreground md:flex-col md:gap-1 md:pt-1">
-              {publication.year && (
-                <span className="tabular-nums">{publication.year}</span>
+            <div className="min-w-0 space-y-3">
+              {(publication.year || status || publication.featured) && (
+                <p className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-sm text-muted-foreground">
+                  {publication.year && (
+                    <span className="font-medium text-foreground tabular-nums">
+                      {publication.year}
+                    </span>
+                  )}
+                  {status && <span>{status}</span>}
+                  {publication.featured && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
+                      Featured
+                    </span>
+                  )}
+                </p>
               )}
-              {publication.featured && <span>Featured</span>}
-            </p>
 
-            <div className="max-w-[70ch] space-y-3">
-              <h2 className="text-xl leading-snug font-semibold">
+              <h2 className="max-w-[60ch] text-xl leading-snug font-semibold">
                 {titleHref ? (
                   <a
                     href={titleHref}
@@ -69,20 +84,20 @@ export default function PublicationList({
                     className="decoration-primary decoration-2 underline-offset-4 hover:underline"
                   >
                     {publication.title}
+                    <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 ) : (
                   publication.title
                 )}
               </h2>
 
-              {publication.authors && <p>{publication.authors}</p>}
+              {publication.authors && <p className="max-w-[70ch]">{publication.authors}</p>}
 
-              {(status || journal || published || citations > 0) && (
+              {(journal || published || citations > 0) && (
                 <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
-                  {status && <span className="text-foreground">{status}</span>}
                   {(journal || published) && (
                     <span>
-                      {journal && <cite>{journal}</cite>}
+                      {journal && <cite className="text-foreground">{journal}</cite>}
                       {journal && published && ", "}
                       {published}
                     </span>
@@ -100,20 +115,24 @@ export default function PublicationList({
                 <ExpandableText
                   text={publication.description}
                   noun="abstract"
-                  className="text-sm"
+                  className="max-w-[70ch] text-[0.9375rem]"
                 />
               )}
 
-              <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-sm">
+              <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-1 text-sm">
                 {links.map((link) => (
                   <li key={link.label} className="min-w-0">
                     <a
                       href={link.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-link break-all"
+                      className={cn(
+                        "text-link inline-block py-1 break-all",
+                        link.mono && "font-mono text-[0.8125rem]",
+                      )}
                     >
                       {link.label}
+                      <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   </li>
                 ))}

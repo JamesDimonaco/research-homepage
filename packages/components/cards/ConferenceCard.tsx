@@ -1,22 +1,26 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Card, CardContent, Button, cn } from "@research-homepage/ui";
-import { Conference } from "@research-homepage/cms";
+import { safeUrl, type Conference } from "@research-homepage/cms";
 import { getUrlForImage } from "../config";
 import { formatDate, humanise } from "../format";
 
 interface ConferenceCardProps {
   conference: Conference;
+  /** Use "h3" when the cards sit under a section heading. */
+  heading?: "h2" | "h3";
 }
 
-export default function ConferenceCard({ conference }: ConferenceCardProps) {
+export default function ConferenceCard({ conference, heading: Heading = "h2" }: ConferenceCardProps) {
   const imageUrl = conference.image ? getUrlForImage()(conference.image) : null;
   const links = [
     { title: "Watch", url: conference.video?.embedUrl },
     { title: "Slides", url: conference.slides?.embedUrl },
     { title: "Slides (PDF)", url: conference.slides?.downloadUrl },
     ...(conference.links ?? []),
-  ].filter((l): l is { title: string; url: string } => Boolean(l.url));
+  ]
+    .map((l) => ({ title: l.title, url: safeUrl(l.url) }))
+    .filter((l): l is { title: string; url: string } => Boolean(l.url));
 
   return (
     <Card className={cn("h-full", imageUrl && "pt-0")}>
@@ -31,18 +35,18 @@ export default function ConferenceCard({ conference }: ConferenceCardProps) {
           {conference.location && <span>{conference.location}</span>}
           {conference.featured && <span>Featured</span>}
         </p>
-        <h3 className="text-lg leading-snug font-semibold">
+        <Heading className="text-lg leading-snug font-semibold">
           {conference.slug ? (
             <Link
               href={`/conferences/${conference.slug.current}`}
-              className="decoration-primary decoration-2 underline-offset-4 hover:underline"
+              className="py-0.5 decoration-primary decoration-2 underline-offset-4 hover:underline"
             >
               {conference.title}
             </Link>
           ) : (
             conference.title
           )}
-        </h3>
+        </Heading>
         <p>
           {humanise(conference.type)}, <cite>{conference.conference}</cite>
         </p>

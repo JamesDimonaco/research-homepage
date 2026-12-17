@@ -6,21 +6,18 @@ import {
   DialogContent,
   DialogTitle,
   DialogTrigger,
-  Badge,
   cn,
 } from "@research-homepage/ui";
 
 interface ClickableImageProps {
   src: string;
   alt: string;
-  featured?: boolean;
   className?: string;
 }
 
 export default function ClickableImage({
   src,
   alt,
-  featured = false,
   className,
 }: ClickableImageProps) {
   return (
@@ -34,12 +31,14 @@ export default function ClickableImage({
             className,
           )}
         >
-          <Image src={src} alt={alt} fill className="object-cover" priority />
-          {featured && (
-            <Badge variant="secondary" className="absolute top-4 right-4">
-              Featured
-            </Badge>
-          )}
+          <Image
+            src={src}
+            alt={alt}
+            fill
+            sizes="(max-width: 768px) 100vw, 48rem"
+            className="object-contain"
+            priority
+          />
         </button>
       </DialogTrigger>
       <DialogContent className="h-[90vh] max-w-[95vw] p-2 sm:max-w-[95vw]">

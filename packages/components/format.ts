@@ -1,7 +1,11 @@
 // Sanity date-only strings parse as UTC midnight, so format in UTC to keep the day.
+// A missing or malformed date gives "", because format() throws on an invalid date.
 const formatter = (options: Intl.DateTimeFormatOptions) => {
   const format = new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" });
-  return (iso: string) => format.format(new Date(iso));
+  return (iso?: string | null) => {
+    const date = iso ? new Date(iso) : null;
+    return date && !isNaN(date.getTime()) ? format.format(date) : "";
+  };
 };
 
 /** 5 March 2025 */

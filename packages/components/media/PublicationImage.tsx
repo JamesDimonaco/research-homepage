@@ -40,6 +40,8 @@ export function PublicationImage({ src, alt, title }: PublicationImageProps) {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    // Leave browser shortcuts such as Cmd+= (page zoom) alone.
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     const actions: Record<string, () => void> = {
       "+": () => zoom(ZOOM_STEP),
       "=": () => zoom(ZOOM_STEP),
@@ -63,7 +65,7 @@ export function PublicationImage({ src, alt, title }: PublicationImageProps) {
         <button
           type="button"
           aria-label={`Enlarge figure: ${title}`}
-          className="relative block aspect-[4/3] w-full cursor-zoom-in overflow-hidden rounded-lg border bg-muted outline-none focus-visible:ring-3 focus-visible:ring-foreground"
+          className="relative block aspect-[4/3] w-full cursor-zoom-in overflow-hidden rounded-lg border bg-background outline-none focus-visible:ring-3 focus-visible:ring-foreground"
         >
           <Image
             src={src}
