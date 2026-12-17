@@ -36,7 +36,7 @@ export function OptionGroup<T extends string>({
               onChange={() => onChange(option.value)}
               className="peer absolute inset-0 cursor-pointer opacity-0"
             />
-            <span className="inline-flex h-9 items-center gap-2 rounded-lg border border-input bg-background px-3 text-sm peer-checked:border-foreground peer-checked:ring-1 peer-checked:ring-foreground peer-checked:ring-inset peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foreground">
+            <span className="inline-flex h-9 items-center gap-2 rounded-lg border border-control bg-background px-3 text-sm peer-checked:border-foreground peer-checked:ring-1 peer-checked:ring-foreground peer-checked:ring-inset peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foreground">
               {option.label}
             </span>
           </label>

@@ -57,8 +57,8 @@ export function LookPicker() {
 
   const c = COLOURS[colour];
   const sampleStyle = {
-    "--a": c.light,
-    "--af": "#ffffff",
+    "--a-light": c.light,
+    "--af-light": "#ffffff",
     "--a-dark": c.dark,
     "--af-dark": c.onDark,
     "--r": CORNERS[corner],
@@ -76,7 +76,7 @@ export function LookPicker() {
       <div
         aria-hidden="true"
         style={sampleStyle}
-        className="mt-5 overflow-hidden rounded-[calc(var(--r)+2px)] border bg-background dark:[--a:var(--a-dark)] dark:[--af:var(--af-dark)]"
+        className="mt-5 overflow-hidden rounded-[calc(var(--r)+2px)] border bg-background [--a:var(--a-light)] [--af:var(--af-light)] dark:[--a:var(--a-dark)] dark:[--af:var(--af-dark)]"
       >
         <div className="flex items-center justify-between gap-4 border-b px-4 py-2.5 text-[0.8125rem]">
           <span className="font-semibold">Dr Your Name</span>

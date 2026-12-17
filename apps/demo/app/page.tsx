@@ -119,11 +119,11 @@ export default function HomePage() {
       </a>
 
       <header className="sticky top-0 z-10 border-b bg-background">
-        <div className={`${shell} flex h-15 items-center justify-between gap-4`}>
+        <div className={`${shell} flex h-15 items-center justify-between gap-2 sm:gap-4`}>
           <a href="#main" className="font-heading text-[1.0625rem] font-bold tracking-tight whitespace-nowrap">
             Research Homepage
           </a>
-          <nav aria-label="Page" className="flex items-center gap-6 text-[0.9375rem]">
+          <nav aria-label="Page" className="flex items-center gap-2 text-[0.9375rem] sm:gap-6">
             {[
               ["#site", "What you get"],
               ["#cost", "What it costs"],
@@ -132,7 +132,7 @@ export default function HomePage() {
               <a
                 key={href}
                 href={href}
-                className="text-muted-foreground transition-colors hover:text-foreground max-lg:hidden"
+                className="py-1 text-muted-foreground transition-colors hover:text-foreground max-lg:hidden"
               >
                 {label}
               </a>
@@ -183,7 +183,7 @@ export default function HomePage() {
                 />
               </a>
               <figcaption className="mt-3 text-sm text-muted-foreground">
-                <a href={NICHOLAS_URL} target="_blank" rel="noopener noreferrer" className="font-mono text-[0.8125rem] text-brand underline underline-offset-4">
+                <a href={NICHOLAS_URL} target="_blank" rel="noopener noreferrer" className="py-1 font-mono text-[0.8125rem] text-brand underline underline-offset-4">
                   nicholas.dimonaco.co.uk
                 </a>
                 , as it is today. Dr Nicholas Dimonaco is a computational biologist at Queen&apos;s
@@ -193,14 +193,14 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section aria-label="Other free tools I make" className="border-y bg-muted/40">
+        <section className="border-y bg-muted/40">
           <div className="container mx-auto grid lg:grid-cols-[13rem_1fr_1fr] lg:px-6">
-            <p className="px-5 pt-5 pb-4 text-[0.9375rem] text-muted-foreground sm:px-6 lg:py-6 lg:pr-6 lg:pl-0">
-              <span className="mb-1 block font-heading text-[1.0625rem] font-semibold text-foreground">
+            <div className="px-5 pt-5 pb-4 text-[0.9375rem] text-muted-foreground sm:px-6 lg:py-6 lg:pr-6 lg:pl-0">
+              <h2 className="mb-1 text-[1.0625rem] font-semibold tracking-normal text-foreground">
                 Also free from me
-              </span>
-              Two more tools for researchers. No need to talk to me first.
-            </p>
+              </h2>
+              <p>Two more tools for researchers. No need to talk to me first.</p>
+            </div>
             {tools.map((tool) => (
               <a
                 key={tool.name}
@@ -297,7 +297,7 @@ export default function HomePage() {
                       <div className="mt-3.5 border-t pt-3.5">
                         <dt className="text-[0.8125rem] text-muted-foreground">Next step</dt>
                         <dd className="mt-0.5">
-                          <a href="#email" className="text-brand underline underline-offset-4">
+                          <a href="#email" className="py-1 text-brand underline underline-offset-4">
                             Email me
                           </a>{" "}
                           what your lab needs.
@@ -372,7 +372,7 @@ export default function HomePage() {
                 <a
                   href={href}
                   {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                  className="text-brand underline underline-offset-4"
+                  className="py-1 text-brand underline underline-offset-4"
                 >
                   {label}
                 </a>
