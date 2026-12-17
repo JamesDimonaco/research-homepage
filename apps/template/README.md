@@ -126,7 +126,7 @@ const siteName = homePage?.name || "Your Name";
 
 ### Customize Styling
 
-The template uses Tailwind CSS with CSS variables for theming. You can customize colors by editing the CSS variables in the shared `tailwind-config` package, or override them in `app/globals.css`.
+Colours, radius and fonts come from a shadcn preset code. Pick one at <https://ui.shadcn.com/create>, then run `npx shadcn@latest apply <code> --only theme,font -y` inside this app folder. See "Theming a site" in the root README.
 
 ---
 
@@ -177,7 +177,7 @@ template/
 ├── .env.example              # Environment template
 ├── next.config.mjs           # Next.js config
 ├── sanity.config.ts          # Sanity Studio config
-├── tailwind.config.ts        # Tailwind config
+├── components.json           # shadcn preset settings
 └── tsconfig.json             # TypeScript config
 ```
 

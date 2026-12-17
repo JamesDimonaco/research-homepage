@@ -1,104 +1,73 @@
-import Link from "next/link";
-import { Card, CardContent, Badge } from "@research-homepage/ui";
-import { ContactInfo, EmailItem } from "@research-homepage/cms";
-import { Mail, Phone, Linkedin, Twitter, Github, GraduationCap } from "lucide-react";
+import { ContactInfo, EmailItem, safeUrl } from "@research-homepage/cms";
 
 interface ContactSectionProps {
   contactInfo: ContactInfo;
 }
 
 const ContactSection = ({ contactInfo }: ContactSectionProps) => {
-  // Handle backward compatibility for email field
-  const emails: EmailItem[] = contactInfo.emails ||
+  // Older documents hold a single `email` instead of the `emails` list.
+  const emails: EmailItem[] =
+    contactInfo.emails ||
     (contactInfo.email ? [{ label: "Email", value: contactInfo.email }] : []);
 
+  const profiles = [
+    { label: "Google Scholar", href: safeUrl(contactInfo.googleScholar) },
+    { label: "GitHub", href: safeUrl(contactInfo.github) },
+    { label: "LinkedIn", href: safeUrl(contactInfo.linkedin) },
+    { label: "X", href: safeUrl(contactInfo.X) },
+  ].filter((p): p is { label: string; href: string } => Boolean(p.href));
+
   return (
-    <section className="bg-muted/50 py-16">
+    <section className="py-12 md:py-16">
       <div className="container mx-auto px-4 md:px-6 lg:px-8">
-        <h2 className="text-3xl md:text-4xl font-bold mb-8">
-          Contact Information
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {/* Multiple Emails */}
+        <h2 className="mb-6 text-2xl font-semibold md:text-3xl">Contact</h2>
+        <dl className="grid max-w-3xl gap-x-10 gap-y-1 border-t pt-6 sm:grid-cols-[max-content_1fr] sm:gap-y-4">
           {emails.map((email, index) => (
-            <Link key={email._key || index} href={`mailto:${email.value}`} className="block">
-              <Card className="hover:shadow-lg hover:bg-primary/5 transition-all cursor-pointer h-full">
-                <CardContent className="p-6 flex flex-col items-center gap-3">
-                  <Mail className="h-8 w-8" />
-                  <div className="flex flex-col items-center gap-1">
-                    <Badge variant="secondary" className="mb-1">
-                      {email.label}
-                    </Badge>
-                    <span className="text-sm text-center break-all">{email.value}</span>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
+            <ContactRow key={email._key || index} label={email.label}>
+              <a href={`mailto:${email.value}`} className="text-link break-all">
+                {email.value}
+              </a>
+            </ContactRow>
           ))}
-
-          {/* Phone */}
           {contactInfo.phone && (
-            <Link href={`tel:${contactInfo.phone}`} className="block">
-              <Card className="hover:shadow-lg hover:bg-primary/5 transition-all cursor-pointer h-full">
-                <CardContent className="p-6 flex flex-col items-center gap-3">
-                  <Phone className="h-8 w-8" />
-                  <span className="text-sm">{contactInfo.phone}</span>
-                </CardContent>
-              </Card>
-            </Link>
+            <ContactRow label="Phone">
+              <a href={`tel:${contactInfo.phone}`} className="text-link">
+                {contactInfo.phone}
+              </a>
+            </ContactRow>
           )}
-
-          {/* LinkedIn */}
-          {contactInfo.linkedin && (
-            <Link href={contactInfo.linkedin} target="_blank" rel="noopener noreferrer" className="block">
-              <Card className="hover:shadow-lg hover:bg-primary/5 transition-all cursor-pointer h-full">
-                <CardContent className="p-6 flex flex-col items-center gap-3">
-                  <Linkedin className="h-8 w-8" />
-                  <span className="text-sm">LinkedIn</span>
-                </CardContent>
-              </Card>
-            </Link>
+          {profiles.length > 0 && (
+            <ContactRow label="Profiles">
+              <ul className="flex flex-wrap gap-x-6 gap-y-2">
+                {profiles.map((profile) => (
+                  <li key={profile.label}>
+                    <a
+                      href={profile.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-link inline-block min-w-6"
+                    >
+                      {profile.label}
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </ContactRow>
           )}
-
-          {/* X (Twitter) */}
-          {contactInfo.X && (
-            <Link href={contactInfo.X} target="_blank" rel="noopener noreferrer" className="block">
-              <Card className="hover:shadow-lg hover:bg-primary/5 transition-all cursor-pointer h-full">
-                <CardContent className="p-6 flex flex-col items-center gap-3">
-                  <Twitter className="h-8 w-8" />
-                  <span className="text-sm">X (Twitter)</span>
-                </CardContent>
-              </Card>
-            </Link>
-          )}
-
-          {/* GitHub */}
-          {contactInfo.github && (
-            <Link href={contactInfo.github} target="_blank" rel="noopener noreferrer" className="block">
-              <Card className="hover:shadow-lg hover:bg-primary/5 transition-all cursor-pointer h-full">
-                <CardContent className="p-6 flex flex-col items-center gap-3">
-                  <Github className="h-8 w-8" />
-                  <span className="text-sm">GitHub</span>
-                </CardContent>
-              </Card>
-            </Link>
-          )}
-
-          {/* Google Scholar */}
-          {contactInfo.googleScholar && (
-            <Link href={contactInfo.googleScholar} target="_blank" rel="noopener noreferrer" className="block">
-              <Card className="hover:shadow-lg hover:bg-primary/5 transition-all cursor-pointer h-full">
-                <CardContent className="p-6 flex flex-col items-center gap-3">
-                  <GraduationCap className="h-8 w-8" />
-                  <span className="text-sm">Google Scholar</span>
-                </CardContent>
-              </Card>
-            </Link>
-          )}
-        </div>
+        </dl>
       </div>
     </section>
   );
 };
+
+function ContactRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <>
+      <dt className="text-sm text-muted-foreground sm:pt-0.5">{label}</dt>
+      <dd className="mb-4 sm:mb-0">{children}</dd>
+    </>
+  );
+}
 
 export default ContactSection;

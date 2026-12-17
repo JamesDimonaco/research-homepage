@@ -1,185 +1,79 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Card, CardContent, CardHeader, Badge, Button } from "@research-homepage/ui";
-import { Conference } from "@research-homepage/cms";
-import {
-  Calendar,
-  MapPin,
-  Video,
-  FileText,
-  ExternalLink,
-  Download,
-  Presentation,
-  Users
-} from "lucide-react";
+import { Card, CardContent, Button, cn } from "@research-homepage/ui";
+import { safeUrl, type Conference } from "@research-homepage/cms";
 import { getUrlForImage } from "../config";
+import { formatDate, humanise } from "../format";
 
 interface ConferenceCardProps {
   conference: Conference;
+  /** Use "h3" when the cards sit under a section heading. */
+  heading?: "h2" | "h3";
 }
 
-export default function ConferenceCard({ conference }: ConferenceCardProps) {
-  const urlForImage = getUrlForImage();
-  const imageUrl = conference.image ? urlForImage(conference.image) : null;
-
-  const typeColors = {
-    keynote: "bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20",
-    invited: "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20",
-    conference: "bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20",
-    workshop: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20",
-    poster: "bg-pink-500/10 text-pink-700 dark:text-pink-400 border-pink-500/20",
-    panel: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20",
-    seminar: "bg-gray-500/10 text-gray-700 dark:text-gray-400 border-gray-500/20",
-  };
-
-  const typeIcons = {
-    keynote: "🎯",
-    invited: "💌",
-    conference: "🎤",
-    workshop: "🛠️",
-    poster: "📊",
-    panel: "👥",
-    seminar: "📚",
-  };
-
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString("en-US", {
-      month: "long",
-      day: "numeric",
-      year: "numeric"
-    });
-  };
+export default function ConferenceCard({ conference, heading: Heading = "h2" }: ConferenceCardProps) {
+  const imageUrl = conference.image ? getUrlForImage()(conference.image) : null;
+  const links = [
+    { title: "Watch", url: conference.video?.embedUrl },
+    { title: "Slides", url: conference.slides?.embedUrl },
+    { title: "Slides (PDF)", url: conference.slides?.downloadUrl },
+    ...(conference.links ?? []),
+  ]
+    .map((l) => ({ title: l.title, url: safeUrl(l.url) }))
+    .filter((l): l is { title: string; url: string } => Boolean(l.url));
 
   return (
-    <Card className="h-full hover:shadow-lg transition-all duration-300 group border-l-[3px] border-l-amber-500 dark:border-l-amber-400">
-      <CardHeader className="space-y-4">
-        {imageUrl && (
-          <div className="relative h-48 w-full overflow-hidden rounded-lg">
-            <Image
-              src={imageUrl}
-              alt={conference.title}
-              fill
-              className="object-cover group-hover:scale-105 transition-transform duration-300"
-            />
-          </div>
-        )}
-        <div className="space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="text-xl font-bold leading-tight group-hover:text-primary transition-colors">
+    <Card className={cn("h-full", imageUrl && "pt-0")}>
+      {imageUrl && (
+        <div className="relative h-48 bg-muted">
+          <Image src={imageUrl} alt="" fill className="object-cover" />
+        </div>
+      )}
+      <CardContent className="flex flex-1 flex-col gap-3">
+        <p className="flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground">
+          <time dateTime={conference.date}>{formatDate(conference.date)}</time>
+          {conference.location && <span>{conference.location}</span>}
+          {conference.featured && <span>Featured</span>}
+        </p>
+        <Heading className="text-lg leading-snug font-semibold">
+          {conference.slug ? (
+            <Link
+              href={`/conferences/${conference.slug.current}`}
+              className="py-0.5 decoration-primary decoration-2 underline-offset-4 hover:underline"
+            >
               {conference.title}
-            </h3>
-            {conference.featured && (
-              <Badge variant="secondary" className="shrink-0">Featured</Badge>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                variant="outline"
-                className={typeColors[conference.type]}
-              >
-                <span className="mr-1">{typeIcons[conference.type]}</span>
-                {conference.type.charAt(0).toUpperCase() + conference.type.slice(1)}
-              </Badge>
-
-              <Badge variant="outline" className="text-xs">
-                <Presentation className="w-3 h-3 mr-1" />
-                {conference.conference}
-              </Badge>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-              <div className="flex items-center gap-1">
-                <Calendar className="w-3 h-3" />
-                <span>{formatDate(conference.date)}</span>
-              </div>
-              {conference.location && (
-                <div className="flex items-center gap-1">
-                  <MapPin className="w-3 h-3" />
-                  <span>{conference.location}</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </CardHeader>
-
-      <CardContent className="space-y-4">
+            </Link>
+          ) : (
+            conference.title
+          )}
+        </Heading>
+        <p>
+          {humanise(conference.type)}, <cite>{conference.conference}</cite>
+        </p>
         {conference.abstract && (
-          <p className="text-muted-foreground text-sm line-clamp-3">{conference.abstract}</p>
+          <p className="line-clamp-3 leading-relaxed text-muted-foreground">
+            {conference.abstract}
+          </p>
         )}
-
         {conference.coAuthors && conference.coAuthors.length > 0 && (
-          <div className="flex items-center gap-2 text-sm">
-            <Users className="w-4 h-4 text-muted-foreground" />
-            <span className="text-muted-foreground">
-              With: {conference.coAuthors.join(", ")}
-            </span>
-          </div>
+          <p className="text-muted-foreground">
+            With {conference.coAuthors.join(", ")}
+          </p>
         )}
-
         {conference.keywords && conference.keywords.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {conference.keywords.slice(0, 3).map((keyword, index) => (
-              <Badge key={index} variant="secondary" className="text-xs">
-                {keyword}
-              </Badge>
+          <p className="text-muted-foreground">{conference.keywords.join(", ")}</p>
+        )}
+        {links.length > 0 && (
+          <div className="mt-auto flex flex-wrap gap-2 pt-2">
+            {links.map((link) => (
+              <Button key={link.url} asChild size="sm" variant="outline">
+                <Link href={link.url} target="_blank" rel="noopener noreferrer">
+                  {link.title}
+                </Link>
+              </Button>
             ))}
-            {conference.keywords.length > 3 && (
-              <Badge variant="secondary" className="text-xs">
-                +{conference.keywords.length - 3}
-              </Badge>
-            )}
           </div>
         )}
-
-        <div className="flex flex-wrap gap-2 pt-2">
-          {conference.slug && (
-            <Link href={`/conferences/${conference.slug.current}`}>
-              <Button size="sm" variant="default">
-                View Details
-              </Button>
-            </Link>
-          )}
-
-          {conference.video?.embedUrl && (
-            <Link href={conference.video.embedUrl} target="_blank" rel="noopener noreferrer">
-              <Button size="sm" variant="outline">
-                <Video className="w-3 h-3 mr-1" />
-                Watch
-              </Button>
-            </Link>
-          )}
-
-          {conference.slides?.embedUrl && (
-            <Link href={conference.slides.embedUrl} target="_blank" rel="noopener noreferrer">
-              <Button size="sm" variant="outline">
-                <FileText className="w-3 h-3 mr-1" />
-                Slides
-              </Button>
-            </Link>
-          )}
-
-          {conference.slides?.downloadUrl && (
-            <Link href={conference.slides.downloadUrl} target="_blank" rel="noopener noreferrer">
-              <Button size="sm" variant="outline">
-                <Download className="w-3 h-3 mr-1" />
-                PDF
-              </Button>
-            </Link>
-          )}
-
-          {conference.links && conference.links.map((link, index) => (
-            <Link key={link._key || index} href={link.url} target="_blank" rel="noopener noreferrer">
-              <Button size="sm" variant="outline">
-                <ExternalLink className="w-3 h-3 mr-1" />
-                {link.title}
-              </Button>
-            </Link>
-          ))}
-        </div>
       </CardContent>
     </Card>
   );

@@ -10,6 +10,7 @@ import newsType from "./news";
 import researchInterestType from "./researchInterest";
 import datasetType from "./dataset";
 import blogType from "./blog";
+import teamMemberType from "./teamMember";
 
 export {
   homePageType,
@@ -24,6 +25,7 @@ export {
   researchInterestType,
   datasetType,
   blogType,
+  teamMemberType,
 };
 
 // Export all schemas as an array for convenience
@@ -40,4 +42,5 @@ export const allSchemas = [
   researchInterestType,
   datasetType,
   blogType,
+  teamMemberType,
 ];

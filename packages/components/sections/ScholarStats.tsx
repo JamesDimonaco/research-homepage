@@ -1,5 +1,6 @@
 import { cn } from "@research-homepage/ui";
 import type { AuthorProfile } from "@research-homepage/cms";
+import { formatNumber } from "../format";
 
 export interface ScholarMetricOverrides {
   citations?: number;
@@ -33,7 +34,7 @@ interface ScholarStatsProps {
 }
 
 const fmt = (n?: number | null): string | null =>
-  typeof n === "number" ? n.toLocaleString("en-US") : null;
+  typeof n === "number" ? formatNumber(n) : null;
 
 /** First defined number in precedence order. */
 const pick = (...vals: (number | null | undefined)[]): number | undefined =>
@@ -72,14 +73,14 @@ export default function ScholarStats({
   if (!stats.length) return null;
 
   return (
-    <div className={cn("space-y-1", className)}>
-      <dl className="flex flex-wrap gap-x-8 gap-y-3">
+    <div className={cn("space-y-2", className)}>
+      <dl className="flex flex-wrap gap-x-10 gap-y-4">
         {stats.map((s) => (
-          <div key={s.label} className="flex flex-col">
-            <dt className="text-xs uppercase tracking-wide text-muted-foreground">
-              {s.label}
-            </dt>
-            <dd className="text-2xl font-semibold tabular-nums">{s.value}</dd>
+          <div key={s.label} className="flex flex-col-reverse">
+            <dt className="text-sm text-muted-foreground">{s.label}</dt>
+            <dd className="font-heading text-2xl font-semibold tabular-nums">
+              {s.value}
+            </dd>
           </div>
         ))}
       </dl>

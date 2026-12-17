@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@research-homepage/ui";
-import { Share2 } from "lucide-react";
 
 interface ShareButtonProps {
   title: string;
@@ -32,7 +31,6 @@ export default function ShareButton({ title, text = "", url }: ShareButtonProps)
 
   return (
     <Button variant="outline" size="sm" onClick={handleShare}>
-      <Share2 className="w-4 h-4 mr-2" />
       Share
     </Button>
   );

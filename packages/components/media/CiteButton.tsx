@@ -1,54 +1,17 @@
-"use client";
-
-import { useState } from "react";
-import { Button } from "@research-homepage/ui";
-import { Quote, Check } from "lucide-react";
+import CopyButton from "./CopyButton";
 import { toBibTeX, type CitablePublication } from "./bibtex";
 
-interface CiteButtonProps {
-  publication: CitablePublication;
-}
-
-/**
- * Copies a BibTeX entry for the publication to the clipboard. Mirrors
- * ShareButton — one click, brief "Copied" confirmation, graceful when the
- * Clipboard API is unavailable (older browsers / insecure origins).
- */
-export default function CiteButton({ publication }: CiteButtonProps) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCite = async () => {
-    const bibtex = toBibTeX(publication);
-    try {
-      if (typeof navigator !== "undefined" && navigator.clipboard) {
-        await navigator.clipboard.writeText(bibtex);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      }
-    } catch {
-      // Clipboard blocked (permissions / insecure origin) — no-op rather
-      // than throw; the button simply doesn't confirm.
-    }
-  };
-
+/** Copies a BibTeX entry for the publication to the clipboard. */
+export default function CiteButton({ publication }: { publication: CitablePublication }) {
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={handleCite}
-      aria-label="Copy BibTeX citation"
-    >
-      {copied ? (
+    <CopyButton
+      text={toBibTeX(publication)}
+      label={
         <>
-          <Check className="w-3 h-3 mr-1" />
-          Copied
+          Cite<span className="sr-only">: copy BibTeX for {publication.title}</span>
         </>
-      ) : (
-        <>
-          <Quote className="w-3 h-3 mr-1" />
-          Cite
-        </>
-      )}
-    </Button>
+      }
+      copiedLabel="BibTeX copied"
+    />
   );
 }

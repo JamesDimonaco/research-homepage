@@ -21,6 +21,8 @@ export {
   type AuthorProfile,
   type ScholarMetrics,
 } from "./plugins/orcid-import";
+export { githubImportTool } from "./plugins/github-import";
+export { zenodoImportTool } from "./plugins/zenodo-import";
 
 // Types
 export * from "./types";

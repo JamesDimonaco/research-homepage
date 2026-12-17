@@ -90,7 +90,7 @@ export function createDoiInput(config: DoiInputConfig = {}) {
       <Stack space={3}>
         <Stack space={2}>
           <Text size={1} muted>
-            Enter just the DOI number (e.g., "10.1101/2025.05.30.657108") or the full URL
+            Enter just the DOI number (e.g., &quot;10.1101/2025.05.30.657108&quot;) or the full URL
           </Text>
         </Stack>
 
@@ -181,7 +181,7 @@ export function createDoiInput(config: DoiInputConfig = {}) {
                 • Preprints: On bioRxiv, arXiv, etc., look for the DOI link
               </Text>
               <Text size={1} muted>
-                • Example: bioRxiv shows "https://doi.org/10.1101/..." near the title
+                • Example: bioRxiv shows &quot;https://doi.org/10.1101/...&quot; near the title
               </Text>
             </Stack>
           </Card>

@@ -1,0 +1,44 @@
+import Image from "next/image";
+import { RiArrowRightUpLine, RiGithubFill } from "@remixicon/react";
+import { Button, Card, CardContent, cn } from "@research-homepage/ui";
+import { safeUrl, type Tool } from "@research-homepage/cms";
+import { getUrlForImage } from "../config";
+
+export default function ToolCard({ tool }: { tool: Tool }) {
+  const imageUrl = tool.image ? getUrlForImage()(tool.image) : null;
+  const href = safeUrl(tool.githubLink);
+  const onGithub = href?.includes("github.com");
+
+  return (
+    <Card className={cn("h-full", imageUrl && "pt-0")}>
+      {imageUrl && (
+        // Logos are drawn for a light page, so the frame stays light in dark mode too.
+        <div className="relative aspect-[2/1] border-b bg-white">
+          <Image
+            src={imageUrl}
+            alt=""
+            fill
+            sizes="(max-width: 768px) 100vw, 24rem"
+            className="object-contain p-2"
+          />
+        </div>
+      )}
+      <CardContent className="flex flex-1 flex-col gap-3">
+        <h2 className="text-lg leading-snug font-semibold">{tool.name}</h2>
+        {tool.description && <p className="leading-relaxed">{tool.description}</p>}
+        {href && (
+          <div className="mt-auto pt-2">
+            <Button asChild variant="outline" size="lg">
+              <a href={href} target="_blank" rel="noopener noreferrer">
+                {onGithub && <RiGithubFill aria-hidden="true" />}
+                {tool.linkButtonText || "View on GitHub"}
+                <span className="sr-only">: {tool.name} (opens in a new tab)</span>
+                <RiArrowRightUpLine aria-hidden="true" />
+              </a>
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

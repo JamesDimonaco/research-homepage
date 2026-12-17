@@ -1,24 +1,22 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import { Libre_Franklin } from "next/font/google";
+import { Geist_Mono, Instrument_Sans, Geist } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider, SiteFooter, configureComponents } from "@research-homepage/components";
+import { ThemeProvider, configureComponents } from "@research-homepage/components";
 import { Analytics } from "@vercel/analytics/next";
 import { urlForImage } from "@/sanity/lib/image";
-import HeaderWrapper from "./components/HeaderWrapper";
 import { PostHogProvider } from "./components/PostHogProvider";
+import { cn } from "@research-homepage/ui/lib/utils";
+
+const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+
+const instrumentSansHeading = Instrument_Sans({subsets:['latin'],variable:'--font-heading'});
+
+const geistMono = Geist_Mono({subsets:['latin'],variable:'--font-mono'});
 
 // Configure the components package with our app's urlForImage function
 configureComponents({
   urlForImage,
 });
-
-const libre_franklin = Libre_Franklin({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-libre_franklin",
-});
-const inter = Inter({ subsets: ["latin"] });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://nicholas.dimonaco.co.uk";
 
@@ -74,8 +72,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${libre_franklin.variable} overflow-x-hidden`}>
+    <html lang="en" suppressHydrationWarning className={cn( geistMono.variable, "font-sans", geist.variable, instrumentSansHeading.variable)}>
+      <body>
         <PostHogProvider>
           <Analytics />
           <ThemeProvider
@@ -84,9 +82,7 @@ export default function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
-            <HeaderWrapper />
-            <main className="min-h-screen overflow-x-hidden">{children}</main>
-            <SiteFooter />
+            {children}
           </ThemeProvider>
         </PostHogProvider>
       </body>
