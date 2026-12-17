@@ -1,4 +1,4 @@
-import { baseId, GITHUB_REPO, type ExistingTool } from "./github";
+import { baseId, GITHUB_REPO, isReleaseCopy, type ExistingTool } from "./github";
 
 export type Packages = { pypiPackage?: string; biocondaPackage?: string };
 
@@ -7,6 +7,10 @@ export type Lookup = { packages: Packages; failed: boolean };
 
 /** The parts of https://pypi.org/pypi/<name>/json that the match reads. */
 export type PypiProject = {
+  ownership?: {
+    organization?: string | null;
+    roles?: { role?: string; user?: string }[] | null;
+  } | null;
   info?: {
     name?: string;
     home_page?: string | null;
@@ -20,6 +24,13 @@ const RAW = "https://raw.githubusercontent.com";
 const RECIPES = `${RAW}/bioconda/bioconda-recipes/master/recipes`;
 const PACKAGING_FILES = ["pyproject.toml", "setup.cfg", "setup.py"];
 const TIMEOUT_MS = 10_000;
+// Repos looked up at once, so a big account does not fire hundreds of requests.
+const LOOKUP_CONCURRENCY = 6;
+// The sections that hold the package's own name, per packaging file.
+const NAME_SECTIONS: Record<string, string[]> = {
+  "pyproject.toml": ["project", "tool.poetry"],
+  "setup.cfg": ["metadata"],
+};
 
 // Tool cards print these names into install commands that visitors paste into
 // a shell, so nothing outside a package name's characters may get through.
@@ -32,14 +43,21 @@ export const isBiocondaName = (name: string) => BIOCONDA_NAME.test(name);
 const ownerOf = (link: string) => link.trim().match(GITHUB_REPO)?.[1]?.toLowerCase();
 
 /**
- * The project's name, if it links to a repo of the same GitHub owner. Any repo
- * of theirs counts, because a link can carry a typo or an old repo name.
+ * The project's name, if a PyPI account or organisation named like the GitHub
+ * owner owns it, and it links to a repo of theirs. Any repo of theirs counts,
+ * because a link can carry a typo or an old repo name. Links are free text
+ * that a squatter can copy. The owning account is not.
  */
 export function pypiPackageFor(project: PypiProject, githubLink: string): string | undefined {
   const { name, home_page, project_urls } = project.info ?? {};
   const links = [home_page, ...Object.values(project_urls ?? {})];
+  const accounts = [
+    project.ownership?.organization,
+    ...(project.ownership?.roles ?? []).map((r) => r.user),
+  ];
   const owner = ownerOf(githubLink);
-  return owner && name && isPypiName(name) && links.some((l) => l && ownerOf(l) === owner)
+  const owned = accounts.some((a) => a?.toLowerCase() === owner);
+  return owner && owned && name && isPypiName(name) && links.some((l) => l && ownerOf(l) === owner)
     ? name
     : undefined;
 }
@@ -65,18 +83,35 @@ export function biocondaPackageFor(
     : undefined;
 }
 
-/** Package names that a pyproject.toml, setup.cfg or setup.py declares. */
-export function declaredNames(text: string): string[] {
-  return [...text.matchAll(/^\s*name\s*=\s*["']?([^\s"',]+)["']?\s*,?\s*$/gm)]
-    .map(([, name]) => name ?? "")
-    .filter(isPypiName);
+/**
+ * The package names a packaging file declares, read only from the package's
+ * own section, so an author or index name is never sent to PyPI.
+ */
+export function declaredNames(file: string, text: string): string[] {
+  const names: string[] = [];
+  if (file === "setup.py") {
+    // Only a quoted value: name=NAME is a variable.
+    for (const [, name] of text.matchAll(/\bname\s*=\s*["']([^"']+)["']/g)) names.push(name ?? "");
+  } else {
+    let section = "";
+    for (const line of text.split("\n")) {
+      const header = line.match(/^\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*$/);
+      if (header) {
+        section = header[1] ?? "";
+        continue;
+      }
+      const name = line.match(/^\s*name\s*=\s*["']?([^\s"',]+)["']?\s*$/)?.[1];
+      if (name && NAME_SECTIONS[file]?.includes(section)) names.push(name);
+    }
+  }
+  return names.filter(isPypiName);
 }
 
-/** Case-insensitive, first spelling wins, at most three to keep lookups few. */
+/** Case-insensitive, first spelling wins. */
 function uniqueNames(names: string[]): string[] {
   const seen = new Map<string, string>();
   for (const name of names) if (!seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name);
-  return [...seen.values()].slice(0, 3);
+  return [...seen.values()];
 }
 
 async function fetchText(url: string, source: string): Promise<string | null> {
@@ -120,7 +155,9 @@ export async function fetchPackages(repo: { name: string; html_url: string }): P
     PACKAGING_FILES.map((file) => fetchText(`${RAW}/${match[1]}/${match[2]}/HEAD/${file}`, "GitHub")),
   );
   const declared = uniqueNames(
-    files.flatMap((f) => (f.status === "fulfilled" && f.value ? declaredNames(f.value) : [])),
+    files.flatMap((f, i) =>
+      f.status === "fulfilled" && f.value ? declaredNames(PACKAGING_FILES[i] ?? "", f.value) : [],
+    ),
   );
   const [pypi, bioconda] = await Promise.allSettled([
     findPypiPackage(declared, repo.html_url),
@@ -137,9 +174,43 @@ export async function fetchPackages(repo: { name: string; html_url: string }): P
   };
 }
 
-/** The names found that neither copy of the Tool has yet. Never replaces one. */
+/** Runs `fn` on every item, at most `limit` at a time, keeping their order. */
+export async function mapWithLimit<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i] as T);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+/**
+ * Looks up every repo's packages, a few repos at a time. A fork's package
+ * belongs to the repo it was forked from, so forks are not looked up.
+ */
+export function fetchAllPackages(
+  repos: { name: string; html_url: string; fork: boolean }[],
+): Promise<Lookup[]> {
+  return mapWithLimit(repos, LOOKUP_CONCURRENCY, async (r) =>
+    r.fork ? { packages: {}, failed: false } : fetchPackages(r),
+  );
+}
+
+/**
+ * The names found that no copy of the Tool has yet. Never replaces one.
+ * Nothing for a Tool that exists only in a Content Release.
+ */
 export function packagesToAdd(found: Packages, tools: ExistingTool[], toolId: string): Packages {
   const copies = tools.filter((t) => baseId(t._id) === toolId);
+  if (copies.every((t) => isReleaseCopy(t._id))) return {};
   return {
     ...(found.pypiPackage && !copies.some((t) => t.pypiPackage)
       ? { pypiPackage: found.pypiPackage }

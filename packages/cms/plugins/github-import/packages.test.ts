@@ -2,10 +2,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   biocondaPackageFor,
   declaredNames,
+  fetchAllPackages,
   fetchPackages,
   isBiocondaName,
   isPypiName,
   packagesToAdd,
+  mapWithLimit,
   pypiPackageFor,
   type PypiProject,
 } from "./packages";
@@ -13,7 +15,10 @@ import {
 const REPO = "https://github.com/NickJD/ORForise";
 
 // Trimmed from https://pypi.org/pypi/ORForise/json
+const owned = { organization: null, roles: [{ role: "Owner", user: "NickJD" }] };
+
 const pypi: PypiProject = {
+  ownership: owned,
   info: {
     name: "ORForise",
     home_page: null,
@@ -49,6 +54,7 @@ name = PhenGO
 url = https://github.com/NickJD/PhenoGO
 `;
 const phengoPypi: PypiProject = {
+  ownership: owned,
   info: {
     name: "PhenGO",
     home_page: "https://github.com/NickJD/PhenoGO",
@@ -102,7 +108,7 @@ describe("pypiPackageFor", () => {
   });
 
   it("reads the old home_page field too", () => {
-    const old = { info: { name: "ORForise", home_page: REPO, project_urls: null } };
+    const old = { ownership: owned, info: { name: "ORForise", home_page: REPO, project_urls: null } };
     expect(pypiPackageFor(old, REPO)).toBe("ORForise");
   });
 
@@ -114,18 +120,43 @@ describe("pypiPackageFor", () => {
   // A namesake package by someone else must never land on the researcher's Tool.
   it("rejects a project that links to another owner", () => {
     const namesake = {
+      ownership: owned,
       info: { name: "ORForise", project_urls: { Homepage: "https://github.com/someone/ORForise" } },
     };
     expect(pypiPackageFor(namesake, REPO)).toBeUndefined();
   });
 
   it("rejects a project with no links", () => {
-    const bare = { info: { name: "ORForise", home_page: null, project_urls: null } };
+    const bare = { ownership: owned, info: { name: "ORForise", home_page: null, project_urls: null } };
     expect(pypiPackageFor(bare, REPO)).toBeUndefined();
   });
 
+  // Links are free text, so a squatter can copy them. The PyPI account that
+  // owns the package is the one thing a squatter cannot copy.
+  it("rejects a project the GitHub owner does not own on PyPI", () => {
+    const squatted = { ...pypi, ownership: { organization: null, roles: [{ role: "Owner", user: "someone" }] } };
+    expect(pypiPackageFor(squatted, REPO)).toBeUndefined();
+  });
+
+  it("rejects a project with no ownership data", () => {
+    expect(pypiPackageFor({ info: pypi.info }, REPO)).toBeUndefined();
+  });
+
+  it("accepts any role, and the owner in any case", () => {
+    const maintained = { ...pypi, ownership: { organization: null, roles: [{ role: "Maintainer", user: "nickjd" }] } };
+    expect(pypiPackageFor(maintained, REPO)).toBe("ORForise");
+  });
+
+  it("accepts a PyPI organisation named like the GitHub owner", () => {
+    const lab = {
+      ownership: { organization: "theamrlabQUB", roles: [{ role: "Owner", user: "someone" }] },
+      info: { name: "permeate", project_urls: { Homepage: "https://github.com/theamrlabQUB/permeate" } },
+    };
+    expect(pypiPackageFor(lab, "https://github.com/theamrlabQUB/permeate")).toBe("permeate");
+  });
+
   it("rejects a name that is not a PyPI name", () => {
-    const odd = { info: { ...pypi.info, name: "ORForise; rm -rf ~" } };
+    const odd = { ...pypi, info: { ...pypi.info, name: "ORForise; rm -rf ~" } };
     expect(pypiPackageFor(odd, REPO)).toBeUndefined();
   });
 });
@@ -177,18 +208,30 @@ describe("biocondaPackageFor", () => {
 describe("declaredNames", () => {
   it.each([
     ["pyproject.toml", pyproject, "ORForise"],
+    ["pyproject.toml", '[tool.poetry]\nname = "x-tool"\n', "x-tool"],
     ["setup.cfg", phengoCfg, "PhenGO"],
     ["setup.py", "setup(\n    name='PyamilySeq',\n    version='1.6.2',\n)", "PyamilySeq"],
-  ])("reads the name from %s", (_, text, name) => {
-    expect(declaredNames(text)).toEqual([name]);
+  ])("reads the name from %s", (file, text, name) => {
+    expect(declaredNames(file, text)).toEqual([name]);
   });
 
-  it.each(['name = "a b"', "name = x;rm", "name = -x", "# installs ORForise", 'description = "name = x"'])(
-    "reads no name from %j",
-    (text) => {
-      expect(declaredNames(text)).toEqual([]);
-    },
-  );
+  // Only the package's own name is sent to PyPI, never an author or an index.
+  it("ignores names outside the package's own section", () => {
+    const text = `[project]\nname = "ORForise"\n\n[[project.authors]]\nname = "Nicholas"\n\n[[tool.uv.index]]\nname = "pytorch"\n`;
+    expect(declaredNames("pyproject.toml", text)).toEqual(["ORForise"]);
+  });
+
+  it.each([
+    ["setup.cfg", '[metadata]\nname = "a b"'],
+    ["setup.cfg", "[metadata]\nname = x;rm"],
+    ["setup.cfg", "[metadata]\nname = -x"],
+    ["setup.cfg", "[options.entry_points]\nname = x"],
+    ["pyproject.toml", "# installs ORForise"],
+    ["pyproject.toml", '[project]\ndescription = "name = x"'],
+    ["setup.py", "setup(\n    name=NAME,\n)"],
+  ])("reads no name from %s %j", (file, text) => {
+    expect(declaredNames(file, text)).toEqual([]);
+  });
 });
 
 describe("fetchPackages", () => {
@@ -270,6 +313,16 @@ describe("fetchPackages", () => {
     expect(fetchMock.mock.calls.some(([url]) => url.startsWith("https://pypi.org"))).toBe(false);
   });
 
+  it("still tries Bioconda under the repo name when the files declare three others", async () => {
+    stubFetch({
+      [`${REPO_FILE}pyproject.toml`]: ok('[project]\nname = "a"\n'),
+      [`${REPO_FILE}setup.cfg`]: ok("[metadata]\nname = b\n"),
+      [`${REPO_FILE}setup.py`]: ok("setup(name='c')\n"),
+      [RECIPE_URL]: ok(recipe),
+    });
+    expect((await fetchPackages(repo)).packages).toEqual({ biocondaPackage: "orforise" });
+  });
+
   it("reads setup.cfg when pyproject.toml has no name", async () => {
     stubFetch({
       ...all,
@@ -314,6 +367,37 @@ describe("fetchPackages", () => {
   });
 });
 
+describe("mapWithLimit", () => {
+  it("keeps order and never runs more than the limit at once", async () => {
+    let running = 0;
+    let most = 0;
+    const out = await mapWithLimit([1, 2, 3, 4, 5, 6, 7], 3, async (n) => {
+      running += 1;
+      most = Math.max(most, running);
+      await new Promise((r) => setTimeout(r, 8 - n));
+      running -= 1;
+      return n * 10;
+    });
+    expect(out).toEqual([10, 20, 30, 40, 50, 60, 70]);
+    expect(most).toBe(3);
+  });
+});
+
+describe("fetchAllPackages", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // A fork's package belongs to the repo it was forked from.
+  it("never looks up a fork", async () => {
+    const fetchMock = vi.fn(async () => new Response("", { status: 404 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const lookups = await fetchAllPackages([
+      { name: "ORForise", html_url: REPO, fork: true },
+    ]);
+    expect(lookups).toEqual([{ packages: {}, failed: false }]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe("packagesToAdd", () => {
   const found = { pypiPackage: "ORForise", biocondaPackage: "orforise" };
 
@@ -334,6 +418,16 @@ describe("packagesToAdd", () => {
   it("never replaces a name on the draft", () => {
     const tools = [{ _id: "tool-1" }, { _id: "drafts.tool-1", biocondaPackage: "other" }];
     expect(packagesToAdd(found, tools, "tool-1")).toEqual({ pypiPackage: "ORForise" });
+  });
+
+  // The import only ever writes the draft, which needs a published or draft copy.
+  it("adds nothing to a Tool that exists only in a Content Release", () => {
+    expect(packagesToAdd(found, [{ _id: "versions.rABC.tool-1" }], "tool-1")).toEqual({});
+  });
+
+  it("never replaces a name a release copy holds", () => {
+    const tools = [{ _id: "tool-1" }, { _id: "versions.rABC.tool-1", pypiPackage: "Other" }];
+    expect(packagesToAdd(found, tools, "tool-1")).toEqual({ biocondaPackage: "orforise" });
   });
 
   it("ignores other Tools", () => {

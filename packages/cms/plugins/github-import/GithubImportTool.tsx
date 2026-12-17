@@ -32,7 +32,7 @@ import {
   type ExistingTool,
   type RepoRow,
 } from "./github";
-import { fetchPackages, packagesToAdd, type Packages } from "./packages";
+import { fetchAllPackages, packagesToAdd, type Packages } from "./packages";
 
 const API_VERSION = "2024-06-10";
 
@@ -109,19 +109,14 @@ export function GithubImportTool() {
         return;
       }
 
-      // "raw" so drafts count as on the site too. Content Release copies are
-      // left out, because a field is only ever added to the draft. A fork's
-      // package belongs to the repo it was forked from, so forks are not
-      // looked up.
+      // "raw" so drafts and Content Release copies count as on the site too.
       const [tools, lookups] = await Promise.all([
         client.fetch<ExistingTool[]>(
-          `*[_type == "tool" && !(_id in path("versions.**"))]{_id, githubLink, pypiPackage, biocondaPackage}`,
+          `*[_type == "tool"]{_id, githubLink, pypiPackage, biocondaPackage}`,
           {},
           { perspective: "raw" },
         ),
-        Promise.all(
-          repos.map((r) => (r.fork ? { packages: {}, failed: false } : fetchPackages(r))),
-        ),
+        fetchAllPackages(repos),
       ]);
       const flagged = flagExisting(repos, tools);
 
