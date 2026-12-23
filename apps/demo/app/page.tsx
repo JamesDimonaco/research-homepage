@@ -6,6 +6,7 @@ import exampleSite from "../public/example-site.png";
 import { EMAIL, SITE_URL } from "./contact";
 import { EmailBuilder } from "./components/EmailBuilder";
 import { LookPicker } from "./components/LookPicker";
+import { TrackedLink } from "./components/TrackedLink";
 
 const NICHOLAS_URL = "https://nicholas.dimonaco.co.uk";
 const MYETAL_URL = "https://myetal.app";
@@ -101,6 +102,7 @@ const plans = [
 ];
 
 const h2 = "text-[clamp(1.6rem,3vw,2.1rem)] leading-[1.12] font-semibold";
+const textLink = "py-1 text-brand underline underline-offset-4";
 const bigButton = "h-11 px-4 text-[0.9375rem]";
 const shell = "container mx-auto px-5 sm:px-6";
 
@@ -139,7 +141,7 @@ export default function HomePage() {
             ))}
             <ThemeToggle />
             <Button asChild className="h-9 px-3.5">
-              <a href="#email">Email me</a>
+              <TrackedLink event="Go to email form" from="header" href="#email">Email me</TrackedLink>
             </Button>
           </nav>
         </div>
@@ -159,16 +161,18 @@ export default function HomePage() {
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Button asChild className={bigButton}>
-                  <a href="#email">Email me your ORCID iD</a>
+                  <TrackedLink event="Go to email form" from="hero" href="#email">Email me your ORCID iD</TrackedLink>
                 </Button>
                 <Button asChild variant="outline" className={bigButton}>
-                  <a href={NICHOLAS_URL} target="_blank" rel="noopener noreferrer">See a real site</a>
+                  <TrackedLink event="See real site" from="button" href={NICHOLAS_URL} target="_blank" rel="noopener noreferrer">See a real site</TrackedLink>
                 </Button>
               </div>
               <p className="mt-4 font-mono text-[0.8125rem] text-muted-foreground">{EMAIL}</p>
             </div>
             <figure>
-              <a
+              <TrackedLink
+                event="See real site"
+                from="screenshot"
                 href={`${NICHOLAS_URL}/publications`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -181,11 +185,11 @@ export default function HomePage() {
                   sizes="(min-width: 64rem) 38rem, 100vw"
                   className="h-auto w-full"
                 />
-              </a>
+              </TrackedLink>
               <figcaption className="mt-3 text-sm text-muted-foreground">
-                <a href={NICHOLAS_URL} target="_blank" rel="noopener noreferrer" className="py-1 font-mono text-[0.8125rem] text-brand underline underline-offset-4">
+                <TrackedLink event="See real site" from="caption" href={NICHOLAS_URL} target="_blank" rel="noopener noreferrer" className="py-1 font-mono text-[0.8125rem] text-brand underline underline-offset-4">
                   nicholas.dimonaco.co.uk
-                </a>
+                </TrackedLink>
                 , as it is today.
               </figcaption>
             </figure>
@@ -296,9 +300,9 @@ export default function HomePage() {
                       <div className="mt-3.5 border-t pt-3.5">
                         <dt className="text-[0.8125rem] text-muted-foreground">Next step</dt>
                         <dd className="mt-0.5">
-                          <a href="#email" className="py-1 text-brand underline underline-offset-4">
+                          <TrackedLink event="Go to email form" from="lab plan" href="#email" className={textLink}>
                             Email me
-                          </a>{" "}
+                          </TrackedLink>{" "}
                           what your lab needs.
                         </dd>
                       </div>
@@ -362,17 +366,17 @@ export default function HomePage() {
             so if your grant needs an app or a bigger website built, the same address works.
           </p>
           <ul className="grid gap-1.5">
+            <li>
+              <TrackedLink event="Send email" from="footer" href={`mailto:${EMAIL}`} className={textLink}>
+                {EMAIL}
+              </TrackedLink>
+            </li>
             {([
-              [`mailto:${EMAIL}`, EMAIL],
               [MYETAL_URL, "MyEtAl"],
               [TAXON_SYNC_URL, "Taxon Sync"],
             ] as const).map(([href, label]) => (
               <li key={href}>
-                <a
-                  href={href}
-                  {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                  className="py-1 text-brand underline underline-offset-4"
-                >
+                <a href={href} target="_blank" rel="noopener noreferrer" className={textLink}>
                   {label}
                 </a>
               </li>
