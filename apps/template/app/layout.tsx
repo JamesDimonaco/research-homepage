@@ -4,6 +4,7 @@ import "./globals.css";
 import { ThemeProvider, configureComponents } from "@research-homepage/components";
 import { urlForImage } from "@/sanity/lib/image";
 import { PostHogProvider } from "./components/PostHogProvider";
+import { siteUrl } from "./site";
 import { cn } from "@research-homepage/ui/lib/utils";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
@@ -15,8 +16,6 @@ const geistMono = Geist_Mono({subsets:['latin'],variable:'--font-mono'});
 // Configure shared components with app-specific dependencies
 configureComponents({ urlForImage });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://yourname.example.com";
-
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
@@ -27,23 +26,17 @@ export const metadata: Metadata = {
   // TODO: Write a description mentioning your field, research focus, and institution
   description:
     "Academic homepage showcasing research, publications, and projects.",
+  // "./" is the address of the page being viewed.
+  alternates: { canonical: "./" },
+  // Title and description are left out so each page shares its own.
   openGraph: {
     type: "website",
     locale: "en_GB",
-    url: siteUrl,
-    // TODO: Update siteName and title with your name
+    url: "./",
+    // TODO: Update siteName with your name
     siteName: "Researcher Name",
-    title: "Researcher Name | Academic Homepage",
-    description:
-      "Academic homepage showcasing research, publications, and projects.",
   },
-  twitter: {
-    card: "summary",
-    // TODO: Update title with your name
-    title: "Researcher Name | Academic Homepage",
-    description:
-      "Academic homepage showcasing research, publications, and projects.",
-  },
+  twitter: { card: "summary_large_image" },
   robots: {
     index: true,
     follow: true,

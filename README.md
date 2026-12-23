@@ -114,6 +114,7 @@ Create a `.env` file in your app directory:
 NEXT_PUBLIC_SANITY_PROJECT_ID=your_project_id
 NEXT_PUBLIC_SANITY_DATASET=production
 NEXT_PUBLIC_SANITY_API_VERSION=2024-06-10
+NEXT_PUBLIC_SITE_URL=https://your-domain.example  # your real domain, used by the sitemap and canonical links
 SANITY_API_TOKEN=your_token  # Optional, for write operations
 ```
 

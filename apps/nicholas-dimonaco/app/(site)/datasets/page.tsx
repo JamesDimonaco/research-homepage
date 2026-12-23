@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
-import { sanityFetch } from "@/sanity/lib/client";
+import { sanityFetch, sectionMetadata } from "@/sanity/lib/client";
 import type { Dataset } from "@research-homepage/cms";
 import { DatasetCard, PageHeader } from "@research-homepage/components";
 
-export const metadata: Metadata = {
-  title: "Datasets",
-};
+export const generateMetadata = () =>
+  sectionMetadata("dataset", {
+    title: "Datasets",
+    description:
+      "Open research datasets from Dr. Nicholas Dimonaco in genomics and bioinformatics.",
+  });
 
 const datasetsQuery = `*[_type == "dataset"] | order(coalesce(order, 0), featured desc, releaseDate desc) {
   ...,

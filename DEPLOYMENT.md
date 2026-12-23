@@ -47,6 +47,7 @@ You'll need these environment variables for production:
 NEXT_PUBLIC_SANITY_PROJECT_ID=e3p73cme
 NEXT_PUBLIC_SANITY_DATASET=production
 NEXT_PUBLIC_SANITY_API_VERSION=2024-06-10
+NEXT_PUBLIC_SITE_URL=https://your-domain.example  # your real domain, used by the sitemap and canonical links
 SANITY_API_TOKEN=your_production_token_here
 ```
 

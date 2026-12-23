@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
-import { sanityFetch } from "@/sanity/lib/client";
+import { sanityFetch, sectionMetadata } from "@/sanity/lib/client";
 import { PageHeader, TeamList } from "@research-homepage/components";
 import type { TeamMember } from "@research-homepage/cms";
 
-export const metadata: Metadata = {
-  title: "Team",
-};
+export const generateMetadata = () =>
+  sectionMetadata("teamMember", {
+    title: "Team",
+    description:
+      "The people who work with Researcher Name.",
+  });
 
 export default async function TeamPage() {
   const members = await sanityFetch<TeamMember[]>({

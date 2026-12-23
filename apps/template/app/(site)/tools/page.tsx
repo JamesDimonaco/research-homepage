@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
-import { sanityFetch } from "@/sanity/lib/client";
+import { sanityFetch, sectionMetadata } from "@/sanity/lib/client";
 import { ToolCard, PageHeader } from "@research-homepage/components";
 import type { Tool } from "@research-homepage/cms";
 
-export const metadata: Metadata = {
-  title: "Tools & Software",
-};
+export const generateMetadata = () =>
+  sectionMetadata("tool", {
+    title: "Tools & Software",
+    description:
+      "Research software and tools by Researcher Name.",
+  });
 
 export default async function ToolsPage() {
   const items = await sanityFetch<Tool[]>({

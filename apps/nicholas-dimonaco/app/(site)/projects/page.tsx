@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
-import { sanityFetch } from "@/sanity/lib/client";
+import { sanityFetch, sectionMetadata } from "@/sanity/lib/client";
 import type { Project } from "@research-homepage/cms";
 import { PageHeader, ProjectCard } from "@research-homepage/components";
 
-export const metadata: Metadata = {
-  title: "Projects",
-};
+export const generateMetadata = () =>
+  sectionMetadata("project", {
+    title: "Projects",
+    description:
+      "Research projects by Dr. Nicholas Dimonaco in computational biology, genomics, and bioinformatics.",
+  });
 
 const projectsQuery = `*[_type == "project"] | order(coalesce(order, 0), featured desc, startDate desc) {
   ...,

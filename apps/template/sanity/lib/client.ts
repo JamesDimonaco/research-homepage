@@ -1,4 +1,4 @@
-import { createSanityClient } from "@research-homepage/cms";
+import { createSanityClient, createSectionMetadata } from "@research-homepage/cms";
 
 const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!;
 const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET!;
@@ -11,4 +11,6 @@ const { client, sanityFetch } = createSanityClient({
   useCdn: true,
 });
 
-export { client, sanityFetch };
+const sectionMetadata = createSectionMetadata(sanityFetch);
+
+export { client, sanityFetch, sectionMetadata };

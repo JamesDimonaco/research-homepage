@@ -27,7 +27,12 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const conference = await getConference((await params).slug);
-  return conference ? { title: conference.title, description: conference.abstract } : {};
+  if (!conference) return {};
+  // The abstract is optional. Without one, the page keeps the site description.
+  return {
+    title: conference.title,
+    ...(conference.abstract && { description: conference.abstract }),
+  };
 }
 
 export default async function ConferencePage({ params }: Props) {

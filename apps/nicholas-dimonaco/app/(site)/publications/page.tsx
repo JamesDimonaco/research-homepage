@@ -1,27 +1,21 @@
-import type { Metadata } from "next";
-import { sanityFetch } from "@/sanity/lib/client";
+import { sanityFetch, sectionMetadata } from "@/sanity/lib/client";
+import { siteUrl } from "../../site";
 import type { Publication, ContactInfo, ScholarMetrics } from "@research-homepage/cms";
 import { serializeJsonLd, safeUrl, fetchScholarMetrics, normaliseOrcid } from "@research-homepage/cms";
 import { PageHeader, PublicationList, ScholarStats } from "@research-homepage/components";
 
-export const metadata: Metadata = {
-  title: "Publications",
-  description:
-    "Peer-reviewed publications, preprints, and in-press articles by Dr. Nicholas Dimonaco in computational biology, genomics, and bioinformatics.",
-  openGraph: {
-    title: "Publications | Dr. Nicholas Dimonaco",
+export const generateMetadata = () =>
+  sectionMetadata("publication", {
+    title: "Publications",
     description:
-      "Peer-reviewed publications and preprints in computational biology, genomics, and bioinformatics.",
-  },
-};
+      "Peer-reviewed publications, preprints, and in-press articles by Dr. Nicholas Dimonaco in computational biology, genomics, and bioinformatics.",
+  });
 
 // Newest first. A paper with only a year sorts to the end of that year.
 // `featured` stays out of the order: it is unset on older papers, and it only drives the "Featured" label.
 const publicationsQuery = `*[_type == "publication"] | order(coalesce(featured, false) desc, coalesce(publicationDate, string(year) + "-12-31", "") desc, _createdAt desc)`;
 const contactQuery = `*[_type == "contactInfo"][0]`;
 const orcidQuery = `*[_type == "homePage"][0]{ orcid, citationsOverride, hIndexOverride, i10IndexOverride, metricsSourceLabel }`;
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://nicholas.dimonaco.co.uk";
 
 const EMPTY_METRICS: ScholarMetrics = { author: null, citationsByDoi: {} };
 

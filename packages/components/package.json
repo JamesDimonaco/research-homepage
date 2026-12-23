@@ -11,7 +11,8 @@
     "./cards/*": "./cards/*",
     "./sections/*": "./sections/*",
     "./navigation/*": "./navigation/*",
-    "./media/*": "./media/*"
+    "./media/*": "./media/*",
+    "./og-image": "./media/og-image.tsx"
   },
   "scripts": {
     "lint": "eslint . --ext .ts,.tsx"
