@@ -1,12 +1,14 @@
-import type { Metadata } from "next";
-import { sanityFetch } from "@/sanity/lib/client";
+import { sanityFetch, sectionMetadata } from "@/sanity/lib/client";
 import type { Conference } from "@research-homepage/cms";
 import { ConferenceCard, PageHeader } from "@research-homepage/components";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@research-homepage/ui";
 
-export const metadata: Metadata = {
-  title: "Talks",
-};
+export const generateMetadata = () =>
+  sectionMetadata("conference", {
+    title: "Talks",
+    description:
+      "Conference talks and presentations by Dr. Nicholas Dimonaco on pangenomics, gene clustering, and genome annotation.",
+  });
 
 const conferencesQuery = `*[_type == "conference"] | order(coalesce(order, 0), featured desc, date desc) {
   ...,

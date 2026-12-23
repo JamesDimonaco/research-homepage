@@ -1,17 +1,16 @@
 import Image from "next/image";
 import { sanityFetch } from "@/sanity/lib/client";
 import { urlForImage } from "@/sanity/lib/image";
+import { siteUrl } from "../site";
 import { Section, ContactSection, CVSection, ResearchInterestsCloud, ScholarStats } from "@research-homepage/components";
 import { Card, CardContent, Separator } from "@research-homepage/ui";
 import type { HomePage, ContactInfo, CV, ResearchInterest, AuthorProfile } from "@research-homepage/cms";
-import { serializeJsonLd, fetchAuthorByOrcid, fetchPublicationCountByOrcid, normaliseOrcid } from "@research-homepage/cms";
+import { serializeJsonLd, fetchAuthorByOrcid, fetchPublicationCountByOrcid, normaliseOrcid, personJsonLd } from "@research-homepage/cms";
 
 const query = `*[_type == "homePage"][0]`;
 const contactQuery = `*[_type == "contactInfo"][0]`;
 const cvQuery = `*[_type == "cv" && isPublic == true] | order(isPrimary desc, order asc, lastUpdated desc)`;
 const interestsQuery = `*[_type == "researchInterest" && active == true] | order(weight desc, order asc)`;
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://nicholas.dimonaco.co.uk";
 
 export default async function Home() {
   // Fetch all data in parallel — avoids sequential waterfall on cache miss
@@ -44,22 +43,15 @@ export default async function Home() {
     publications: homePage.publicationsOverride,
   };
 
-  // Build sameAs array from contactInfo links present in CMS
-  const sameAs = [
-    contactInfo?.googleScholar,
-    contactInfo?.linkedin,
-    contactInfo?.github,
-    contactInfo?.X,
-  ].filter(Boolean);
-
-  const personJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: homePage?.name || "Dr. Nicholas Dimonaco",
+  const person = personJsonLd({
+    name: homePage.name || "Dr. Nicholas Dimonaco",
     jobTitle: "Computational Biologist",
     url: siteUrl,
-    ...(sameAs.length > 0 && { sameAs }),
-  };
+    orcid,
+    // Nicholas lists two universities in the one field.
+    affiliations: homePage.affiliation?.split(", "),
+    contactInfo,
+  });
 
   const Sections = homePage.sections?.map((section, index) => (
     <div key={index}>
@@ -87,7 +79,7 @@ export default async function Home() {
     <div className="flex flex-col overflow-x-hidden">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(personJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(person) }}
       />
       <section className="relative py-16 md:py-16 lg:py-24 overflow-hidden">
         <div className="container mx-auto px-4 md:px-6 lg:px-8 relative">

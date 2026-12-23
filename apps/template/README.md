@@ -45,6 +45,7 @@ Edit `.env`:
 NEXT_PUBLIC_SANITY_PROJECT_ID=your_project_id_here
 NEXT_PUBLIC_SANITY_DATASET=production
 NEXT_PUBLIC_SANITY_API_VERSION=2024-06-10
+NEXT_PUBLIC_SITE_URL=https://your-domain.example  # your real domain, used by the sitemap and canonical links
 ```
 
 ### 5. Configure CORS in Sanity
@@ -107,14 +108,9 @@ Open `http://localhost:3000/studio` in your browser to access the content manage
 
 ### Update Metadata
 
-Edit `app/layout.tsx` and update the metadata:
-
-```typescript
-export const metadata: Metadata = {
-  title: "Your Name - Academic Homepage",
-  description: "Your custom description here.",
-};
-```
+Search `app/` for "Researcher Name" and replace it with your own name. Then edit the
+site title and description in `app/layout.tsx`, and set `NEXT_PUBLIC_SITE_URL` to your
+domain. The sitemap, canonical links and share image all follow from those and the CMS.
 
 ### Update Fallback Name
 

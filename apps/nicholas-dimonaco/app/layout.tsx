@@ -5,6 +5,7 @@ import { ThemeProvider, configureComponents } from "@research-homepage/component
 import { Analytics } from "@vercel/analytics/next";
 import { urlForImage } from "@/sanity/lib/image";
 import { PostHogProvider } from "./components/PostHogProvider";
+import { siteUrl } from "./site";
 import { cn } from "@research-homepage/ui/lib/utils";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
@@ -17,8 +18,6 @@ const geistMono = Geist_Mono({subsets:['latin'],variable:'--font-mono'});
 configureComponents({
   urlForImage,
 });
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://nicholas.dimonaco.co.uk";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -39,21 +38,16 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Dr. Nicholas Dimonaco", url: siteUrl }],
   creator: "Dr. Nicholas Dimonaco",
+  // "./" is the address of the page being viewed.
+  alternates: { canonical: "./" },
+  // Title and description are left out so each page shares its own.
   openGraph: {
     type: "website",
     locale: "en_GB",
-    url: siteUrl,
+    url: "./",
     siteName: "Dr. Nicholas Dimonaco",
-    title: "Dr. Nicholas Dimonaco | Computational Biologist",
-    description:
-      "Computational biologist specialising in genomics, RNA biology, and bioinformatics. Explore research, publications, and software tools.",
   },
-  twitter: {
-    card: "summary",
-    title: "Dr. Nicholas Dimonaco | Computational Biologist",
-    description:
-      "Computational biologist specialising in genomics, RNA biology, and bioinformatics. Explore research, publications, and software tools.",
-  },
+  twitter: { card: "summary_large_image" },
   robots: {
     index: true,
     follow: true,

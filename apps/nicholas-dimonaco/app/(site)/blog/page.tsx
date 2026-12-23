@@ -1,12 +1,14 @@
-import type { Metadata } from "next";
-import { sanityFetch } from "@/sanity/lib/client";
+import { sanityFetch, sectionMetadata } from "@/sanity/lib/client";
 import type { Blog } from "@research-homepage/cms";
 import { BlogCard, PageHeader } from "@research-homepage/components";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@research-homepage/ui";
 
-export const metadata: Metadata = {
-  title: "Blog",
-};
+export const generateMetadata = () =>
+  sectionMetadata("blog", {
+    title: "Blog",
+    description:
+      "Posts by Dr. Nicholas Dimonaco on computational biology, bioinformatics, and research software.",
+  });
 
 const blogQuery = `*[_type == "blog" && draft != true] | order(publishedAt desc) {
   _id,

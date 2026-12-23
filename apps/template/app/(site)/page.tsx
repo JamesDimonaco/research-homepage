@@ -1,6 +1,8 @@
 import Image from "next/image";
 import { sanityFetch } from "@/sanity/lib/client";
 import { urlForImage } from "@/sanity/lib/image";
+import { siteUrl } from "../site";
+import { normaliseOrcid, personJsonLd, serializeJsonLd } from "@research-homepage/cms";
 import {
   Section,
   ContactSection,
@@ -35,8 +37,21 @@ export default async function Home() {
   const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!;
   const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET!;
 
+  const person = personJsonLd({
+    // TODO: replace "Researcher Name" with your own
+    name: homePage?.name || "Researcher Name",
+    url: siteUrl,
+    orcid: homePage?.orcid ? normaliseOrcid(homePage.orcid) : null,
+    affiliations: [homePage?.affiliation],
+    contactInfo,
+  });
+
   return (
     <div className="flex flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(person) }}
+      />
       {/* Hero Section */}
       <section className="py-16 md:py-16 lg:py-24">
         <div className="container mx-auto px-4 md:px-6 lg:px-8">

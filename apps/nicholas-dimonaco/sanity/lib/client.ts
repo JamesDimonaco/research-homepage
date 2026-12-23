@@ -1,4 +1,4 @@
-import { createSanityClient } from "@research-homepage/cms";
+import { createSanityClient, createSectionMetadata } from "@research-homepage/cms";
 import { apiVersion, dataset, projectId, useCdn } from "../env";
 
 const { client, sanityFetch } = createSanityClient({
@@ -8,4 +8,6 @@ const { client, sanityFetch } = createSanityClient({
   useCdn,
 });
 
-export { client, sanityFetch };
+const sectionMetadata = createSectionMetadata(sanityFetch);
+
+export { client, sanityFetch, sectionMetadata };

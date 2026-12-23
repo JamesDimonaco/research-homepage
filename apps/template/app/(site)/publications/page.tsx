@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
-import { sanityFetch } from "@/sanity/lib/client";
+import { sanityFetch, sectionMetadata } from "@/sanity/lib/client";
 import { PageHeader, PublicationList } from "@research-homepage/components";
 import type { Publication } from "@research-homepage/cms";
 
-export const metadata: Metadata = {
-  title: "Publications",
-};
+export const generateMetadata = () =>
+  sectionMetadata("publication", {
+    title: "Publications",
+    description:
+      "Peer-reviewed publications and preprints by Researcher Name.",
+  });
 
 export default async function PublicationsPage() {
   const publications = await sanityFetch<Publication[]>({

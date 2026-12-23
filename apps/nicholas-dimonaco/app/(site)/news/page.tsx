@@ -1,12 +1,14 @@
-import type { Metadata } from "next";
-import { sanityFetch } from "@/sanity/lib/client";
+import { sanityFetch, sectionMetadata } from "@/sanity/lib/client";
 import type { News } from "@research-homepage/cms";
 import { NewsCard, PageHeader } from "@research-homepage/components";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@research-homepage/ui";
 
-export const metadata: Metadata = {
-  title: "News",
-};
+export const generateMetadata = () =>
+  sectionMetadata("news", {
+    title: "News",
+    description:
+      "Research updates, software releases, and announcements from Dr. Nicholas Dimonaco.",
+  });
 
 const newsQuery = `*[_type == "news" && draft != true] | order(date desc) {
   ...,

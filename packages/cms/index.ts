@@ -5,6 +5,13 @@
 export { createSanityClient, type SanityClientConfig, type QueryParams } from "./lib/client";
 export { createImageBuilder, type ImageBuilderConfig } from "./lib/image";
 export { serializeJsonLd, safeUrl, stripUnsafeChars } from "./lib/security";
+export {
+  SITE_SECTIONS,
+  buildSitemap,
+  createSectionMetadata,
+  fetchSitemapEntries,
+  personJsonLd,
+} from "./lib/seo";
 
 // Scholar data from OpenAlex and ORCID
 export {

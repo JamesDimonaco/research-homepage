@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
-import { sanityFetch } from "@/sanity/lib/client";
+import { sanityFetch, sectionMetadata } from "@/sanity/lib/client";
 import type { Tool } from "@research-homepage/cms";
 import { PageHeader, ToolCard } from "@research-homepage/components";
 
-export const metadata: Metadata = {
-  title: "Tools",
-};
+export const generateMetadata = () =>
+  sectionMetadata("tool", {
+    title: "Tools",
+    description:
+      "Bioinformatics software by Dr. Nicholas Dimonaco, including ORForise, StORF-Reporter, and PyamilySeq.",
+  });
 
 export default async function Tools() {
   const tools = await sanityFetch<Tool[]>({ query: `*[_type == "tool"]` });

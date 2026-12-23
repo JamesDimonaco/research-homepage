@@ -11,7 +11,7 @@ This is a consulting lead-gen play, not a SaaS. Onboarding is manual on purpose.
 
 ## Commands
 - `pnpm install`, `pnpm dev`, `pnpm build`, `pnpm lint`.
-- Tests: `pnpm --filter @research-homepage/cms test` (vitest). It covers the pure mapping and dedupe code of the Studio importers only.
+- Tests: `pnpm --filter @research-homepage/cms test` (vitest). It covers the SEO helpers and the pure mapping and dedupe code of the Studio importers.
 - Per app: `pnpm dev:nicholas-dimonaco`, `pnpm dev:demo`, `pnpm dev:template` (same for `build:`). `pnpm sanity:dev` runs Studio for Nicholas.
 
 ## Where things live
@@ -32,6 +32,12 @@ This is a consulting lead-gen play, not a SaaS. Onboarding is manual on purpose.
 - Shared components use semantic tokens only. No palette classes like `bg-blue-500`.
 - `apps/demo` uses the same preset, plus one extra token (`--brand`) for green text in dark mode.
 - Labs: the `teamMember` schema and `TeamList` are shared. Only `apps/template` has a `/team` route. The nav entry shows when a member exists.
+
+## SEO
+- The sitemap, empty-page `noindex` and Person JSON-LD come from `packages/cms/lib/seo.ts`. The share image comes from `packages/components/media/og-image.tsx`.
+- A list page exports `generateMetadata` through `sectionMetadata(type, …)`. It is `noindex` and out of the sitemap until it has an entry.
+- A new content type with a page needs a line in `SITE_SECTIONS`, and in `DETAIL_TYPES` if its entries have pages.
+- Do not set `openGraph` on a page. It replaces the root's whole object and drops the share image.
 
 ## Scholar metrics
 - Publication count comes from the ORCID public API (`fetchPublicationCountByOrcid`). It groups preprint and published versions.

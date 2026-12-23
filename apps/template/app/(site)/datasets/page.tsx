@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
-import { sanityFetch } from "@/sanity/lib/client";
+import { sanityFetch, sectionMetadata } from "@/sanity/lib/client";
 import { DatasetCard, PageHeader } from "@research-homepage/components";
 import type { Dataset } from "@research-homepage/cms";
 
-export const metadata: Metadata = {
-  title: "Datasets",
-};
+export const generateMetadata = () =>
+  sectionMetadata("dataset", {
+    title: "Datasets",
+    description:
+      "Research datasets from Researcher Name.",
+  });
 
 export default async function DatasetsPage() {
   const items = await sanityFetch<Dataset[]>({

@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
-import { sanityFetch } from "@/sanity/lib/client";
+import { sanityFetch, sectionMetadata } from "@/sanity/lib/client";
 import { ConferenceCard, PageHeader } from "@research-homepage/components";
 import type { Conference } from "@research-homepage/cms";
 
-export const metadata: Metadata = {
-  title: "Talks & Conferences",
-};
+export const generateMetadata = () =>
+  sectionMetadata("conference", {
+    title: "Talks & Conferences",
+    description:
+      "Conference talks and presentations by Researcher Name.",
+  });
 
 export default async function ConferencesPage() {
   const items = await sanityFetch<Conference[]>({
