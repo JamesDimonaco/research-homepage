@@ -1,9 +1,11 @@
 "use client";
 
 import { useId, useState } from "react";
+import { track } from "@vercel/analytics";
 import { Button, Input } from "@research-homepage/ui";
 import { EMAIL } from "../contact";
 import { OptionGroup } from "./OptionGroup";
+import { TrackedLink } from "./TrackedLink";
 
 const SUBJECT = "A website for my research";
 
@@ -44,9 +46,9 @@ export function EmailBuilder() {
   const text = encodeURIComponent(body);
   // A mailto link does nothing when the browser has no email app set up, so webmail gets its own links.
   const sendLinks = [
-    { href: `mailto:${EMAIL}?subject=${subject}&body=${text}`, label: "Open in my email app", newTab: false },
-    { href: `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${subject}&body=${text}`, label: "Open in Gmail", newTab: true },
-    { href: `https://outlook.office.com/mail/deeplink/compose?to=${to}&subject=${subject}&body=${text}`, label: "Open in Outlook", newTab: true },
+    { href: `mailto:${EMAIL}?subject=${subject}&body=${text}`, label: "Open in my email app", from: "email app", newTab: false },
+    { href: `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${subject}&body=${text}`, label: "Open in Gmail", from: "gmail", newTab: true },
+    { href: `https://outlook.office.com/mail/deeplink/compose?to=${to}&subject=${subject}&body=${text}`, label: "Open in Outlook", from: "outlook", newTab: true },
   ];
 
   // Typing changes the email, so an old "Copied" message would be wrong.
@@ -57,7 +59,10 @@ export function EmailBuilder() {
 
   const copy = () =>
     navigator.clipboard.writeText(body).then(
-      () => setStatus(`Copied. Paste it into an email to ${EMAIL}`),
+      () => {
+        setStatus(`Copied. Paste it into an email to ${EMAIL}`);
+        track("Send email", { from: "copy" });
+      },
       () => setStatus("Copy failed. Select the text above instead."),
     );
 
@@ -139,16 +144,21 @@ export function EmailBuilder() {
           {body}
         </pre>
         <div className="mt-4 flex flex-wrap gap-3">
-          {sendLinks.map(({ href, label, newTab }, i) => (
+          {sendLinks.map(({ href, label, from, newTab }, i) => (
             <Button
               key={label}
               asChild
               variant={i === 0 ? "default" : "outline"}
               className="h-11 px-4 text-[0.9375rem]"
             >
-              <a href={href} {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+              <TrackedLink
+                event="Send email"
+                from={from}
+                href={href}
+                {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              >
                 {label}
-              </a>
+              </TrackedLink>
             </Button>
           ))}
           <Button
