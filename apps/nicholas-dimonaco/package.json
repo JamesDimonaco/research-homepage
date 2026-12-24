@@ -19,7 +19,7 @@
     "@sanity/vision": "^4.22.1",
     "@vercel/analytics": "^1.6.1",
     "dotenv": "^16.6.1",
-    "next": "15.5.29",
+    "next": "15.5.31",
     "next-sanity": "^11.6.13",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -34,7 +34,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "eslint": "^8.57.1",
-    "eslint-config-next": "15.5.29",
+    "eslint-config-next": "15.5.31",
     "postcss": "^8.5.32",
     "typescript": "^5.9.3"
   }
